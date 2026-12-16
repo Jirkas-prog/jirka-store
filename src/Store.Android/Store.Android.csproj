@@ -6,8 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <ApplicationId>cz.jirkas.store</ApplicationId>
-    <ApplicationVersion>1</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <RootNamespace>Jirka.Store.AndroidApp</RootNamespace>
+    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.1</ApplicationDisplayVersion>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <PublishTrimmed>false</PublishTrimmed>
@@ -16,6 +17,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Store.Core/Store.Core.csproj" />
-    <AndroidAsset Include="../../catalog/catalog.json" Link="catalog.json" />
+    <AndroidAsset Include="../../catalog/desktop.json" Link="catalog.json" />
+    <AndroidAsset Include="../../assets/screens/*android.jpg;../../assets/screens/zephyr-termux.jpg"
+                  Link="media/%(Filename)%(Extension)" />
+    <AndroidAsset Include="../Store.Windows/DockAssets/icons/*android.png;../Store.Windows/DockAssets/icons/zephyr-termux.png"
+                  Link="media/%(Filename)%(Extension)" />
+    <AndroidAsset Include="../Store.Windows/DockAssets/NOTICE.txt" Link="media/NOTICE.txt" />
   </ItemGroup>
 </Project>

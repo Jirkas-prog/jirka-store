@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "id": "jirka-store-android",
+      "name": "Jirka Store pro Android",
+      "category": "android",
+      "description": "Procházejte aplikace na telefonu a instalujte APK přes systémový instalátor Androidu.",
+      "version": "1.0.1",
+      "kind": "apk",
+      "packageName": "cz.jirkas.store",
+      "versionCode": 2,
+      "repository": "https://github.com/Jirkas-prog/jirka-store",
+      "url": "https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.1/JirkaStore.apk",
+      "sha256": "d93fedc9f25a5311c4b6d230b00ad98d053bc3b5d3b821b4635972d01a83eeac",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-android/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-android/preview.jpg"
+    },
+    {
+      "id": "esphome-installer",
+      "name": "ESPHome Web",
+      "category": "esp32",
+      "version": "0.0.0",
+      "kind": "esp-web",
+      "description": "Připojte desku přes USB a nahrajte firmware z podporovaného prohlížeče. Vyberte soubor určený pro vaši desku.",
+      "repository": "https://github.com/esphome/esp-web-tools",
+      "installUrl": "https://web.esphome.io/",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/preview.jpg"
+    },
+    {
+      "id": "jirka-store-windows",
+      "name": "Jirka Store pro Windows",
+      "category": "pc",
+      "version": "2.1.0",
+      "kind": "link",
+      "description": "Přenosný obchod pro Windows 10 a 11. Vyberte si Dok nebo Pracovní stůl. Oba vzhledy sdílejí knihovnu i oblíbené aplikace.",
+      "repository": "https://github.com/Jirkas-prog/jirka-store",
+      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.1.0",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/preview.jpg"
+    },
+    {
+      "id": "jirka-store-linux",
+      "name": "Jirka Store pro Linux",
+      "category": "linux",
+      "version": "2.1.0",
+      "kind": "link",
+      "description": "Katalog aplikací pro Linux. Vyberte si balíček pro x64 nebo ARM64 podle svého počítače. Archiv rozbalte a spusťte JirkaStore.",
+      "repository": "https://github.com/Jirkas-prog/jirka-store",
+      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.1.0",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-linux/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-linux/preview.jpg"
+    },
+    {
+      "id": "jirka-store-macos",
+      "name": "Jirka Store pro macOS",
+      "category": "macos",
+      "version": "2.1.0",
+      "kind": "link",
+      "description": "Katalog aplikací pro Mac s čipem Apple nebo procesorem Intel. Stáhněte archiv pro svůj Mac a rozbalte aplikaci Jirka Store.",
+      "repository": "https://github.com/Jirkas-prog/jirka-store",
+      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.1.0",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-macos/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-macos/preview.jpg"
+    },
+    {
+      "id": "wifi-scope",
+      "name": "WiFi Scope",
+      "category": "pc",
+      "version": "1.1.0",
+      "kind": "draft",
+      "description": "Diagnostika okolních sítí Wi-Fi, síly signálu a síťového adaptéru. Veřejný balíček zatím není k dispozici.",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/wifi-scope/icon.png"
+    },
+    {
+      "id": "esp32-s3-ukoly",
+      "name": "ESP32-S3 Úkoly",
+      "category": "esp32",
+      "version": "0.0.0",
+      "kind": "draft",
+      "description": "Seznam úkolů pro ESP32-S3. Instalační firmware zatím není k dispozici.",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esp32-s3-ukoly/icon.png"
+    }
+  ]
+}

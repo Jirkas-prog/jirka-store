@@ -1,4 +1,3 @@
-using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -20,6 +19,9 @@ public sealed record StoreApp
     public string PackageName { get; init; } = "";
     public long VersionCode { get; init; }
     public string InstallUrl { get; init; } = "";
+    public string IconUrl { get; init; } = "";
+    public string ScreenshotUrl { get; init; } = "";
+    public string SourceRepo { get; init; } = "";
 }
 
 public sealed record Catalog
@@ -31,14 +33,18 @@ public sealed record Catalog
 public static class CatalogIO
 {
     public const string DefaultSource = "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/catalog/catalog.json";
+    public const string DesktopSource = "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/catalog/desktop.json";
     public static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
-    public static readonly string[] Categories = ["pc", "esp32", "homeassistant", "android", "web", "other"];
+    public static readonly string[] Categories = ["pc", "linux", "macos", "esp32", "homeassistant", "android", "web", "other"];
     public static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(15) };
     public const long MaxPackageBytes = 1024L * 1024 * 1024;
+    const int MaxCatalogBytes = 2 * 1024 * 1024;
+    static readonly TimeSpan PackageIdleTimeout = TimeSpan.FromSeconds(60);
 
     public static string CategoryName(string category) => category switch
     {
-        "pc" => "PC · Windows", "esp32" => "ESP32", "homeassistant" => "Home Assistant OS",
+        "pc" => "PC · Windows", "linux" => "Linux", "macos" => "macOS",
+        "esp32" => "ESP32", "homeassistant" => "Home Assistant OS",
         "android" => "Android", "web" => "Web", _ => "Ostatní"
     };
 
@@ -72,8 +78,11 @@ public static class CatalogIO
             if (!string.IsNullOrEmpty(app.Repository)) Https(app.Repository);
             switch (app.Kind)
             {
+                case "portable-exe":
                 case "portable-zip":
-                    if (app.Category != "pc" || !app.EntryPoint.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    if (app.Category != "pc" || string.IsNullOrWhiteSpace(app.EntryPoint) ||
+                        !app.EntryPoint.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                        (app.Kind == "portable-exe" && app.EntryPoint.Contains('/')))
                         throw new InvalidDataException("PC balíček musí mít EXE vstupní bod.");
                     SafeRelative(app.EntryPoint);
                     goto case "apk";
@@ -125,7 +134,7 @@ public static class CatalogIO
         {
             Https(uri.AbsoluteUri);
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.UserAgent.ParseAdd("JirkaStore/1.0");
+            request.Headers.UserAgent.ParseAdd("JirkaStore/2.1");
             var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             if ((int)response.StatusCode is >= 300 and < 400)
             {
@@ -134,67 +143,114 @@ public static class CatalogIO
                 if (location == null) throw new HttpRequestException("Přesměrování bez adresy.");
                 uri = new Uri(uri, location); continue;
             }
-            if (!response.IsSuccessStatusCode) { var code = response.StatusCode; response.Dispose(); throw new HttpRequestException($"Server vrátil HTTP {(int)code}."); }
+            if (!response.IsSuccessStatusCode) { var code = response.StatusCode; response.Dispose(); throw new HttpRequestException($"Server vrátil HTTP {(int)code}.",null,code); }
             return response;
         }
         throw new HttpRequestException("Příliš mnoho přesměrování.");
     }
 
-    public static async Task<Catalog> LoadAsync(string source, CancellationToken ct = default)
+    static string LocalPath(string source) =>
+        source.StartsWith("file:", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(source, UriKind.Absolute, out var file) && file.IsFile
+            ? file.LocalPath : source;
+
+    public static Task<Catalog> LoadAsync(string source, CancellationToken ct = default) =>
+        LoadAsync(source, ct, GetAsync);
+
+    internal static async Task<Catalog> LoadAsync(string source, CancellationToken ct,
+        Func<Uri, CancellationToken, Task<HttpResponseMessage>> get)
     {
-        byte[] data;
+        ct.ThrowIfCancellationRequested();
+        using var buffer = new MemoryStream();
         if (Uri.TryCreate(source, UriKind.Absolute, out var uri) && !uri.IsFile)
         {
-            using var response = await GetAsync(Https(source), ct);
-            await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            using var buffer = new MemoryStream();
-            await CopyLimited(stream, buffer, 2 * 1024 * 1024, ct);
-            data = buffer.ToArray();
+            // ResponseHeadersRead stops HttpClient's timer before the body is read.
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(TimeSpan.FromSeconds(15));
+            try
+            {
+                using var response = await get(Https(source), deadline.Token);
+                await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token);
+                await CopyLimited(stream, buffer, MaxCatalogBytes, deadline.Token);
+            }
+            catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+            {
+                // Clients fall back to their cache on network errors but not on user cancellation.
+                throw new HttpRequestException("Časový limit pro načtení katalogu vypršel.", ex);
+            }
         }
         else
         {
-            if (new FileInfo(source).Length > 2 * 1024 * 1024) throw new InvalidDataException("Katalog je příliš velký.");
-            data = await File.ReadAllBytesAsync(source, ct);
+            await using var stream = File.OpenRead(LocalPath(source));
+            if (stream.Length > MaxCatalogBytes) throw new InvalidDataException("Katalog je příliš velký.");
+            await CopyLimited(stream, buffer, MaxCatalogBytes, ct);
         }
-        var catalog = JsonSerializer.Deserialize<Catalog>(data, Json) ?? throw new InvalidDataException("Prázdný katalog.");
-        Validate(catalog); return catalog;
+        ct.ThrowIfCancellationRequested();
+        var catalog = JsonSerializer.Deserialize<Catalog>(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), Json) ?? throw new InvalidDataException("Prázdný katalog.");
+        Validate(catalog);
+        ct.ThrowIfCancellationRequested();
+        return catalog;
     }
 
-    public static async Task DownloadAsync(StoreApp app, string source, string destination, Action<string>? progress, CancellationToken ct)
+    public static Task DownloadAsync(StoreApp app, string source, string destination, Action<string>? progress, CancellationToken ct) =>
+        DownloadAsync(app, source, destination, progress, ct, GetAsync);
+
+    internal static async Task DownloadAsync(StoreApp app, string source, string destination, Action<string>? progress, CancellationToken ct,
+        Func<Uri, CancellationToken, Task<HttpResponseMessage>> get)
     {
+        ct.ThrowIfCancellationRequested();
         string? local = null; Uri? remote = null;
         bool created = false;
         if (Uri.TryCreate(app.Url, UriKind.Absolute, out var absolute)) remote = Https(absolute.AbsoluteUri);
         else if (Uri.TryCreate(source, UriKind.Absolute, out var origin) && !origin.IsFile) remote = Https(new Uri(origin, app.Url).AbsoluteUri);
-        else local = Inside(Path.GetDirectoryName(Path.GetFullPath(source))!, app.Url);
+        else local = Inside(Path.GetDirectoryName(Path.GetFullPath(LocalPath(source)))!, app.Url);
+        using var idle = remote == null ? null : CancellationTokenSource.CreateLinkedTokenSource(ct);
+        idle?.CancelAfter(PackageIdleTimeout);
+        var transfer = idle?.Token ?? ct;
         try
         {
-            using var response = remote == null ? null : await GetAsync(remote, ct);
+            using var response = remote == null ? null : await get(remote, transfer);
             long total = response?.Content.Headers.ContentLength ?? (local == null ? 0 : new FileInfo(local).Length);
             if (total > MaxPackageBytes) throw new InvalidDataException("Balíček přesahuje limit 1 GiB.");
-            await using (var input = response == null ? File.OpenRead(local!) : await response.Content.ReadAsStreamAsync(ct))
+            await using (var input = response == null ? File.OpenRead(local!) : await response.Content.ReadAsStreamAsync(transfer))
             await using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 created = true;
-                await CopyLimited(input, output, MaxPackageBytes, ct, bytes => progress?.Invoke($"Stahuji {bytes / 1048576.0:F1} MB" + (total > 0 ? $" / {total / 1048576.0:F1} MB" : "")));
+                await CopyLimited(input, output, MaxPackageBytes, transfer, bytes =>
+                {
+                    idle?.CancelAfter(PackageIdleTimeout);
+                    progress?.Invoke($"Stahuji {bytes / 1048576.0:F1} MB" + (total > 0 ? $" / {total / 1048576.0:F1} MB" : ""));
+                });
             }
+            idle?.CancelAfter(Timeout.InfiniteTimeSpan);
+            transfer.ThrowIfCancellationRequested();
             progress?.Invoke("Ověřuji SHA-256…");
             await using var verify = File.OpenRead(destination);
             var actual = Convert.ToHexString(await SHA256.HashDataAsync(verify, ct));
+            ct.ThrowIfCancellationRequested();
             if (!actual.Equals(app.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("SHA-256 nesouhlasí. Balíček nebyl nainstalován.");
         }
-        catch { if (created && File.Exists(destination)) File.Delete(destination); throw; }
+        catch (Exception ex)
+        {
+            if (created) File.Delete(destination);
+            if (ex is OperationCanceledException && !ct.IsCancellationRequested && remote != null)
+                throw new HttpRequestException("Časový limit pro stažení balíčku vypršel.", ex);
+            throw;
+        }
     }
 
-    static async Task CopyLimited(Stream input, Stream output, long limit, CancellationToken ct, Action<long>? progress = null)
+    internal static async Task<long> CopyLimited(Stream input, Stream output, long limit, CancellationToken ct, Action<long>? progress = null, byte[]? buffer = null)
     {
-        var buffer = new byte[81920]; long total = 0; int count;
+        buffer ??= new byte[81920];
+        long total = 0; int count;
         while ((count = await input.ReadAsync(buffer, ct)) > 0)
         {
+            ct.ThrowIfCancellationRequested();
             total += count;
             if (total > limit) throw new InvalidDataException("Soubor překročil povolenou velikost.");
             await output.WriteAsync(buffer.AsMemory(0, count), ct); progress?.Invoke(total);
         }
+        ct.ThrowIfCancellationRequested();
+        return total;
     }
 
     public static void WriteAtomic<T>(string path, T value)

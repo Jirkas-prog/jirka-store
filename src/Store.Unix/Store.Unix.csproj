@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>JirkaStore</AssemblyName>
+    <RootNamespace>Jirka.Store.Desktop</RootNamespace>
+    <Version>2.1.0</Version>
+    <Product>Jirka Store</Product>
+    <Company>Jirkas-prog</Company>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <AvaloniaVersion>11.3.24</AvaloniaVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
+    <ProjectReference Include="../Store.Core/Store.Core.csproj" />
+    <Compile Include="../Store.Windows/StoreModel.cs" Link="StoreModel.cs" />
+    <EmbeddedResource Include="../../catalog/desktop.json" LogicalName="catalog.json" />
+    <EmbeddedResource Include="../../THIRD-PARTY-NOTICES.txt" LogicalName="THIRD-PARTY-NOTICES.txt" />
+    <EmbeddedResource Include="../../assets/screens/*.*" LogicalName="screen/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Store.Windows/DockAssets/icons/*.png" LogicalName="icon/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Store.Windows/DockAssets/*.jpg" LogicalName="dock/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../Store.Windows/DockAssets/NOTICE.txt" LogicalName="dock/NOTICE.txt" />
+  </ItemGroup>
+</Project>

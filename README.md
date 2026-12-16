@@ -1,107 +1,96 @@
 # Jirka Store
 
-Společný katalog vlastních projektů pro **Windows 10/11 x64** a **Android 9+**. Windows launcher od verze **1.1.0 přímo používá zdrojový kód ArtCraft Launcheru** (Rust/egui): jeho fonty, barevná témata, ovládací prvky a upravené karty a tabulku. Zdrojový fork je ve složce `launcher/`; přesný původ popisuje [FORK.md](launcher/FORK.md).
+[Česky](README.cs.md) · [Choose your device](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.md) · [Releases](https://github.com/Jirkas-prog/jirka-store/releases) · [Browse the catalog](catalog/desktop.json)
 
-[Windows 1.1.0](https://github.com/Jirkas-prog/jirka-store/releases/tag/v1.1.0) · [Android 1.0.0](https://github.com/Jirkas-prog/jirka-store/releases/tag/v1.0.0). Vydání 1.1.0 mění Windows launcher; Android balíček zůstává samostatný.
+Find desktop apps, Home Assistant add-ons, Android packages and ESP32 tools in one catalog. The desktop app offers two views of the same library. The Android app shows Android titles only. The interface is in Czech.
 
-| Windows launcher | Android app |
+| [Dock · Dok](docs/previews/windows.png) | [Workspace · Pracovní stůl](docs/previews/desk.png) |
 | --- | --- |
-| [![Illustration of the Windows catalog in grid view](docs/previews/jirka-store.webp)](docs/previews/jirka-store.webp) | [![Illustration of the Android catalog with installed apps and available packages](docs/previews/store-android.webp)](docs/previews/store-android.webp) |
+| [![Dock with platform filters, app icons and a favorites bar](docs/previews/windows.png)](docs/previews/windows.png) | [![Workspace with categories, a list of apps and a preview pane](docs/previews/desk.png)](docs/previews/desk.png) |
+| Pin favorites with the heart, switch pages with the arrow keys and choose one of three wallpapers. | Select a platform on the left. Move through the list with the arrow keys to see details on the right. |
 
-_Both illustrations use sample data. The Windows launcher shows several platforms. Android lists only Android apps._
+[Choose a view on first launch](docs/previews/welcome.png). Switch later in **Nastavení** without losing favorites. Use **Ctrl+K** or **⌘K** to search, **Esc** to go back and **F5** to refresh. Search accepts Czech words without accents.
 
-[Browse the full project catalog](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)
+## Download and run
 
-## Spuštění
+The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [desktop SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/SHA256SUMS.txt) before opening a file.
 
-- Windows: stáhněte a rozbalte `JirkaStore-Windows-1.1.0.zip`, otevřete `JirkaStore.exe`. Lokálně lze použít `Spustit-Store.cmd`. Zachovejte celý obsah ZIP včetně `engine/`, `catalog/` a `licenses/`; instalační služba obsahuje vlastní .NET runtime.
-- Android: z Releases stáhněte `JirkaStore.apk` (lokálně `dist/android/JirkaStore.apk`) do telefonu a otevřete jej. Povolte instalace z tohoto zdroje, pokud si to Android vyžádá. Při instalaci aplikací ze Storu se stejné oprávnění uděluje Jirka Store.
-- Windows má filtry **PC, ESP32, Home Assistant OS, Android, Web, Ostatní**, hledání a pohledy nainstalovaných aplikací a aktualizací. Android zobrazuje Android aplikace, jejich skutečnou instalovanou verzi a tlačítko Spustit.
-- Windows nabízí mřížku karet i tabulku, světlý/tmavý vzhled, změnu měřítka a hromadnou aktualizaci PC aplikací. Zdroj katalogu a složka aplikací jsou pod ozubeným kolem. Dlouhé názvy a popisy se zalamují; výška karet roste podle obsahu. Tabulka má v úzkém okně vlastní vodorovný posuvník.
+| Device | Download | First launch |
+| --- | --- | --- |
+| Windows 10 or 11 x64 | [EXE 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore.exe) · [ZIP with instructions](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Windows-2.1.0.zip) | Extract the ZIP if needed and run `JirkaStore.exe`. |
+| Linux x64 | [tar.gz 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Linux-x64-2.1.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
+| Linux ARM64 | [tar.gz 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Linux-arm64-2.1.0.tar.gz) | Use the same command on ARM64. |
+| Mac with Apple silicon | [ARM64 ZIP 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-macOS-arm64-2.1.0.zip) | Unzip and open `Jirka Store.app`. |
+| Mac with Intel | [x64 ZIP 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-macOS-x64-2.1.0.zip) | Unzip and open `Jirka Store.app`. |
+| Android 9+ phone or tablet | [Signed APK 1.0.1](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.1/JirkaStore.apk) | Both devices use the same APK. Open the file and confirm installation in Android. |
 
-Přibalený katalog funguje i bez zveřejnění nového repozitáře. Android balíčky Zephyr a FreeCAD jsou navázané na již existující vydání. Lokální Windows sestavení obsahuje instalační ZIP WiFi Scope, pokud se sestavilo s `-UseLocalCatalog`. U dalších vlastních ESP32 projektů je pravdivě uvedeno **Připravuje se**, dokud nejsou vydané konkrétní firmwary.
+> Both Mac builds use ad hoc signatures. They lack Apple Developer ID signing and notarization, so macOS may block them. Windows x64 and Linux x64 under WSL were run during verification. The Linux ARM64 and Mac archives were checked without running those builds.
 
-## Instalace a aktualizace
+## Installation and updates
 
-| Platforma | Postup |
-| --- | --- |
-| PC | ZIP s relativní cestou k EXE. Stažení / kopie → SHA-256 → kontrolované rozbalení → atomické přepnutí aktivní verze. Není potřeba správce. |
-| Android | APK → SHA-256 → ověření packageName a versionCode → systémový instalátor. Android ověří podpis a uživatel potvrdí instalaci. Stav se načítá z PackageManager, nikoli z předpokládaného úspěchu. |
-| ESP32 | Otevření projektové HTTPS stránky s ESP Web Tools. Připojení USB, volbu desky a zápis firmwaru provede uživatel v prohlížeči. |
-| Home Assistant OS | Otevření odkazu pro přidání repozitáře v HA. Konkrétní doplněk, instalaci, zálohu a aktualizace spravuje Home Assistant. Store nesbírá jeho tokeny ani nepředstírá stav vzdáleného zařízení. |
+- **Windows** manages portable apps such as WorkFlow Media and CoolTakt. It checks the SHA-256 before activating a version. The old folder stays on disk. Files saved next to an EXE do not automatically move to the new version. The Immich Expander installer is saved for you to run separately.
+- **Linux and macOS** can save and verify Windows and Android packages for transfer. They do not run Windows installers. The downloads library can offer a newer file for a previous download.
+- **Home Assistant** handles its own installations and updates. [Add the repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons) once, open the desired add-on and confirm in Home Assistant. [See the O-Leaf detail screen](docs/previews/oleaf.png). ESP32 web installers require a browser with Web Serial support.
+- **Desktop Store updates** appear when the default catalog lists a newer build for your platform. Download the matching release and replace the old copy manually. A running Store never overwrites itself.
+- **Android** checks for newer APKs, including its own, by comparing `versionCode`. It verifies the file hash, package name and version code, and checks the signing certificates against an installed copy when updating. Android asks for permission to install from this source and requires confirmation. If you grant permission in Settings, return and start the installation again.
 
-Windows aktualizuje katalog při otevření, ručně a každých 30 minut během běhu. Android při otevření a tlačítkem Obnovit katalog; po návratu ze systémového instalátoru znovu zjistí instalované verze. Stažení nebo instalaci spouští uživatel. Stejná a starší verze PC balíčku se odmítá. Aktualizace APK vyžadují stejný podpisový klíč a vyšší `versionCode`.
+## How the live GitHub index works
 
-PC instalace jsou v `%LOCALAPPDATA%/JirkaStore/apps/<id>/versions/`. Předchozí verze se nemaže, aby zůstala zachována její data. Přepíná se pouze `installed.json`. **Uživatelská data aplikací patří do jejich AppData; soubory vedle EXE se do nové verze automaticky nekopírují.** Zavřete původní aplikaci před spuštěním nové verze. Není zde automatická migrace nastavení cizích programů ani tichá instalace MSI/EXE.
+With the default source, [GitHubIndex](src/Store.Core/GitHubIndex.cs) discovers public repositories owned by `Jirkas-prog` without a login. It skips forks, archives and the profile repository. It reads **one `jirka-store.json` at the root of each default branch**. One manifest can describe multiple apps. A repository with no manifest is skipped. A release alone does not create an entry.
 
-## Struktura Gitu
+The Store refreshes at startup and roughly every 30 minutes while open. Android checks while in the foreground. The last valid cache and the bundled [snapshot](catalog/desktop.json) support offline browsing. The [compatibility catalog](catalog/catalog.json) serves older clients. A failed request or invalid manifest can retain a project's previous entries. A missing manifest (HTTP 404) removes that project from a successful index refresh. An older version cannot replace a newer catalog entry. A custom source is loaded directly, outside discovery. Only use sources you trust. A checksum confirms a match with the catalog supplied by that source.
 
-```text
-jirka-store/
-  launcher/              zdrojový fork ArtCraft Launcheru (Rust/egui)
-    apps/jirka-launcher/ Windows shell a spojení s instalační službou
-    crates/ui-egui/     původní UI knihovna + adaptace jirka.rs
-  src/Store.Host/         instalační služba pro Windows, JSON přes stdin/stdout
-  src/Store.Android/      Android launcher
-  src/Store.Core/         katalog, ověřování, stahování, PC instalace
-  catalog/catalog.json   publikovaný seznam aplikací
-  projects/index.json    společné členění projektů a repozitářů
-  shared/                přibalený společný WorkFlow styl
-  tools/                 inventura, balení a podepisování
-  tests/Store.Checks/     spustitelné regresní kontroly
-  local/                 inventura, lokální katalog a podpisový klíč — mimo Git
-  packages/              instalační ZIP — mimo Git
-  dist/                  EXE a APK — mimo Git
+### Publish a listing
+
+Use the [Store manifest](jirka-store.json), [WorkFlow Media](https://github.com/Jirkas-prog/workflow-media/blob/main/jirka-store.json), [Home Assistant add-ons](https://github.com/Jirkas-prog/home-assistant-addons/blob/main/jirka-store.json) or [Termux Zephyr](https://github.com/Jirkas-prog/termux-zephyr-android/blob/main/jirka-store.json) as a template. A minimal link entry looks like this.
+
+```json
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "id": "freecad-fusion",
+      "name": "FreeCAD Fusion",
+      "category": "pc",
+      "version": "0.21.0",
+      "kind": "link",
+      "description": "Add a ribbon, a model tree and a timeline to an existing FreeCAD installation.",
+      "repository": "https://github.com/Jirkas-prog/freecad-fusion",
+      "installUrl": "https://github.com/Jirkas-prog/freecad-fusion#readme",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-fusion/main/store/freecad-fusion/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-fusion/main/store/freecad-fusion/preview.jpg"
+    }
+  ]
+}
 ```
 
-Existující repozitáře se neslučují násilně a nepřejmenovávají: například MyBrowser a Fakturocel zůstávají ve společném `home-assistant-addons`, protože tak funguje HA repozitář. Velká videa, 3D soubory, klony cizích projektů ani přihlašovací údaje se nehromadně nepublikují.
+1. Keep `schemaVersion` at 1 and include 1–200 entries in `apps` within 512 KiB. Choose a stable, globally unique ID matching `^[a-z][a-z0-9-]{0,63}$`. Use a numeric version such as `1.2.3`. Leave `sourceRepo` to the indexer.
+2. Use `pc`, `linux`, `macos`, `android`, `homeassistant`, `esp32`, `web` or `other`. Each published product needs a description, its repository URL and raw HTTPS links to a PNG icon and JPEG preview in that repository. Limit each image to 3 MiB, 4096 pixels per side and 10 megapixels. Image caching uses the URL and version. Change one when replacing artwork. Drafts may omit images. The Store's ESPHome Web entry is a dedicated exception for an external project.
+3. For `portable-zip`, `portable-exe` and `apk`, publish the file in the same repository's GitHub Releases first. Set `url` to the exact versioned asset and `sha256` to its 64 hexadecimal digits. The download limit is 1 GiB. Portable Windows packages require a relative EXE `entryPoint`. APKs require `packageName` and a positive, increasing `versionCode`. Use `ha-addon` in the shared add-on repository with a My Home Assistant `installUrl`, or `esp-web` for the ESP32 web installer.
+4. Validate the catalog shape with [CatalogIO](src/Store.Core/Catalog.cs) and the ownership and asset rules with `GitHubIndex.ReadManifest(repo, bytes)`. Check the image and release URLs without signing in. The [index tests](tests/Store.Checks/IndexChecks.cs) use local fixtures.
 
-`python tools/inventory.py` načte 1. úroveň projektových složek a repozitáře maximálně tři úrovně pod nimi. Výsledek je v `local/PROJECTS.md` a `local/project-inventory.json`; kategorie a názvy jsou návrhy k ověření. Registr `projects/index.json` obsahuje prozkoumané projekty. Nové repozitáře pojmenovávejte bez číselného lokálního prefixu, malými písmeny s pomlčkami. Kategorie patří do registru a GitHub topics, ne do přejmenování zavedených repozitářů.
+[Craft Hub and its editors](https://github.com/Jirkas-prog/artcraft_android/blob/main/jirka-store.json) have a specific exception for APKs hosted outside Releases. They use `https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/apk/<name>-<versionCode>.apk` and still require SHA-256 checksums.
 
-## Přidání aplikace
+In a clone named `jirka-store`, run `dotnet run --project tools/Store.Index -c Release -- check .` to validate the manifest and local images. Replace the dot with another checkout path to check that project. Its directory name must match the repository name.
 
-Do `catalog/catalog.json` přidejte unikátní `id`, `name`, `category`, `description`, `version` a `kind`. Kategorie: `pc`, `android`, `esp32`, `homeassistant`, `web`, `other`. Verze katalogu má formát `1.2.3` nebo `1.2.3.4`; příponu alpha/beta uvádějte v názvu a popisu. APK se porovnává podle celočíselného `versionCode`.
+## Build and test
 
-- `portable-zip`: `url`, `sha256`, `entryPoint` (např. `MojeApp.exe`). ZIP obsahuje soubory aplikace přímo v kořeni.
-- `apk`: `url`, `sha256`, `packageName`, `versionCode`.
-- `esp-web`: `installUrl` na instalační stránku konkrétního firmwaru, nikoli přímo na BIN.
-- `ha-addon`: `repository` s HA repozitářem aplikací.
-- `link`: `installUrl` pro webový projekt. `draft`: zatím bez vydání.
+Use the .NET 8 SDK. Run the core checks from the repository root. The optional second command runs Avalonia's offline UI checks and writes screenshots into a new directory.
 
-Balíčky hostujte v GitHub Releases daného projektu, katalog na HTTPS. Katalog je důvěryhodný seznam spustitelného kódu: SHA-256 zajišťuje integritu proti obsahu katalogu, ne nezávislý podpis vydavatele. Měňte zdroj jen na katalog, jehož správci důvěřujete. Záměrně nepodporujeme instalační skripty z katalogu. Soukromé GitHub repozitáře tento klient bez tokenu nestahuje.
+```sh
+dotnet run --project tests/Store.Checks -c Release -- catalog/desktop.json catalog/catalog.json
+dotnet run --project src/Store.Unix -c Release -- --verify-ui ./qa-desktop
+```
 
-Lokální balíček existující aplikace:
+On Windows, run the following in PowerShell. WinForms builds to `dist/windows-v2/`. The packaging tools produce desktop archives and checksums. Unix packaging also needs Python 3.9+ and network access on the first run.
 
 ```powershell
-.\tools\Package-Windows.ps1 -AppId wifi-scope -SourceDirectory '..\44_WIFI_analizer\dist' -EntryPoint WifiScope.exe -Version 1.1.0
+./build.ps1 -WindowsRuntime 8.0.34
+./tools/Package-Launchers.ps1
+./tools/Package-Unix.ps1
+./tools/Package-Unix.ps1 -VerifyOnly
 ```
 
-Vznikne neměnný ZIP a oddělený `local/catalog.local.json`. Pro další balíček použijte nové číslo verze. Parametr `-DownloadUrl https://github.com/.../releases/download/v.../app.zip` aktualizuje veřejný katalog; před jeho zveřejněním nahrajte odpovídající ZIP. Git ukládá zdroje a katalog, Releases instalační soubory.
+For Android, install the .NET Android workload, Android SDK 34 and JDK 17, then run `./build.ps1 -Android` on Windows. The signing tool can create a new development key. Updates to an installed build require its original signing identity. Keep signing material out of version control.
 
-Pro vlastní ESP32 připravte firmware a manifest přes [ESP Web Tools](https://esphome.github.io/esp-web-tools/); pro HA dodržte [strukturu repozitáře aplikací](https://contributors.home-assistant.io/apps/guides/repository/). Store deleguje instalaci na tyto existující nástroje.
-
-## Sestavení a kontrola
-
-Windows vyžaduje aktuální stabilní Rust, Visual Studio C++ Build Tools a .NET 8 SDK. Rust závislosti jsou zamčené v `launcher/Cargo.lock`. Android navíc vyžaduje .NET Android workload, Android SDK 34 / build-tools 34 a JDK 17. Instalační jádro nemá balíčky NuGet třetích stran.
-
-```powershell
-.\build.ps1 -Android -UseLocalCatalog
-# nebo jen Windows:
-.\build.ps1
-# regresní testy a skutečné stažení malého APK z GitHubu:
-dotnet run --project tests/Store.Checks -c Release -- catalog/catalog.json --online
-# skutečné rozložení ArtCraft UI, filtry a potvrzení instalace:
-cargo test --manifest-path launcher/Cargo.toml -p artcraft-launcher-ui-egui --test jirka -- --test-threads=1
-# protokol instalační služby v izolovaném profilu:
-python tests/host_check.py
-```
-
-`build.ps1` přijímá vlastní `-AndroidSdk` a `-JavaSdk`. Android APK se podepisuje vlastním klíčem vytvořeným v `local/signing/`. **Zálohujte celou tuto složku bezpečně mimo Git; bez původního klíče nepůjdou aktualizovat již nainstalované kopie obchodu.** Nejde o Android debug podpis. Heslo se neukládá do zdrojů ani do argumentů procesů jako prostý text.
-
-Windows rozhraní je odvozené z `storytold/craft-launcher`, revize `6e7a122866591c067344687c45c92f735a1d189b`. Přímo používá jeho `theme.rs`, `widgets.rs`, Archivo, Inter a Geist Mono. Karty a tabulka v `jirka.rs` vycházejí z původního `views.rs`, s dynamickým katalogem a měřením výšky obsahu. Licence MIT/Apache-2.0, autorské údaje a licence fontů jsou zachované v repozitáři i Windows ZIP. Jirka Store používá vlastní název a ikonu.
-
-## Publikování launcheru
-
-Veřejný repozitář launcherů je `Jirkas-prog/jirka-store`; výchozí katalog je `https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/catalog/catalog.json`. Nové instalace načítají tuto adresu automaticky, při výpadku mají přibalený katalog. Uživatel může zvolit vlastní HTTPS zdroj, Windows také lokální JSON. Ostatní projekty se zveřejňují jednotlivě; jejich soukromé zdroje launcher nepublikuje. Veřejný katalog je použitelný bez přihlášení; soukromé distribuční zdroje by vyžadovaly doplnění autentizace klientů.
-
-Při novém Windows vydání zvyšte verzi v `launcher/apps/jirka-launcher/Cargo.toml` a `src/Store.Host/Store.Host.csproj`. Veřejný ZIP vytváří `tools/Package-Launchers.ps1` výhradně z launcheru, instalační služby, veřejného katalogu, README a licencí; lokální aplikační ZIP ani klíče se nepřibalují. Android se balí samostatně parametrem `-IncludeAndroid`; před vydáním zvyšte také `ApplicationVersion` a ověřte podpis. Potom aktualizujte katalog s odpovídajícím vydáním, u Androidu včetně `versionCode`, URL a SHA-256. Novou Windows verzi obchodu rozbalte vedle staré; instalované aplikace zůstanou v profilu uživatele. Automatické přepisování právě běžícího Windows obchodu není implementováno.
+[Icon licenses](src/Store.Windows/DockAssets/NOTICE.txt) · [More projects](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)

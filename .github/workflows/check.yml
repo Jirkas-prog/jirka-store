@@ -10,13 +10,28 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - uses: dtolnay/rust-toolchain@stable
-      - run: ./build.ps1
-      - run: cargo test --manifest-path launcher/Cargo.toml -p artcraft-launcher-ui-egui --test jirka -- --test-threads=1
+      - name: Check the catalog and build the standalone Windows app
+        shell: pwsh
+        run: ./build.ps1
+      - name: Package the Windows release
+        id: package
+        shell: pwsh
+        run: |
+          ./tools/Package-Launchers.ps1
+          $project = [xml](Get-Content 'src/Store.Windows/Store.Windows.csproj' -Raw)
+          $version = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+          "directory=dist/releases/$version" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
           name: JirkaStore-Windows
-          path: dist/windows/
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            ${{ steps.package.outputs.directory }}/JirkaStore.exe
+            ${{ steps.package.outputs.directory }}/JirkaStore-Windows-*.zip
+            ${{ steps.package.outputs.directory }}/SHA256SUMS.txt

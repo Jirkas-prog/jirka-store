@@ -2,42 +2,77 @@ param(
     [switch]$Android,
     [string]$AndroidSdk = '',
     [string]$JavaSdk = '',
+    [ValidatePattern('^8\.0\.\d+$')][string]$WindowsRuntime,
     [switch]$UseLocalCatalog
 )
+
 $ErrorActionPreference = 'Stop'
-Set-Location -LiteralPath $PSScriptRoot
-dotnet run --project 'tests\Store.Checks' -c Release -- 'catalog\catalog.json'
-if ($LASTEXITCODE) { throw 'Testy selhaly.' }
-if (Test-Path -LiteralPath 'local\toolchain\cargo\bin\cargo.exe') {
-    $env:CARGO_HOME = Join-Path $PSScriptRoot 'local\toolchain\cargo'
-    $env:RUSTUP_HOME = Join-Path $PSScriptRoot 'local\toolchain\rustup'
-    $env:PATH = "$env:CARGO_HOME\bin;$env:PATH"
-}
-cargo build --manifest-path 'launcher\Cargo.toml' -p jirka-launcher --release --locked
-if ($LASTEXITCODE) { throw 'Sestavení Rust launcheru selhalo.' }
-New-Item -ItemType Directory -Path 'dist\windows\catalog','dist\windows\licenses' -Force | Out-Null
-Copy-Item -LiteralPath 'launcher\target\release\JirkaStore.exe' -Destination 'dist\windows\JirkaStore.exe'
-Copy-Item -LiteralPath 'catalog\catalog.json' -Destination 'dist\windows\catalog\catalog.json'
-dotnet publish 'src\Store.Host\Store.Host.csproj' -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o 'dist\windows\engine' --nologo
-if ($LASTEXITCODE) { throw 'Sestavení instalační služby selhalo.' }
-Copy-Item -LiteralPath 'launcher\LICENSE-MIT','launcher\LICENSE-APACHE','launcher\NOTICE','launcher\ATTRIBUTION.md','launcher\FORK.md' -Destination 'dist\windows\licenses'
-Get-ChildItem -LiteralPath 'launcher\assets\fonts' -Filter 'OFL-*.txt' | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination 'dist\windows\licenses' }
-if ($UseLocalCatalog) {
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    $project = 'src\Store.Windows\Store.Windows.csproj'
+    $output = Join-Path $PSScriptRoot 'dist\windows-v2'
+    $catalog = Join-Path $PSScriptRoot 'catalog\desktop.json'
     $localCatalog = Join-Path $PSScriptRoot 'local\catalog.local.json'
-    if (!(Test-Path -LiteralPath $localCatalog)) { throw 'Nejdřív vytvořte lokální balíček pomocí tools/Package-Windows.ps1.' }
-    Copy-Item -LiteralPath $localCatalog -Destination 'dist\windows\catalog\catalog.json'
-    New-Item -ItemType Directory -Path 'dist\windows\catalog\packages' -Force | Out-Null
-    Get-ChildItem -LiteralPath 'local\packages' -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination 'dist\windows\catalog\packages' }
+    if ($UseLocalCatalog -and !(Test-Path -LiteralPath $localCatalog -PathType Leaf)) {
+        throw 'Create local/catalog.local.json with tools/Package-Windows.ps1 first.'
+    }
+    if (!(Test-Path -LiteralPath 'assets\screens' -PathType Container) -or
+        !(Get-ChildItem -LiteralPath 'assets\screens' -File | Where-Object Extension -in '.png','.jpg','.jpeg','.webp')) {
+        throw 'Missing embedded screenshots in assets/screens.'
+    }
+
+    $catalogs = @($catalog)
+    if ($UseLocalCatalog) { $catalogs += $localCatalog }
+    dotnet run --project 'tests\Store.Checks\Store.Checks.csproj' -c Release -- @catalogs
+    if ($LASTEXITCODE) { throw 'Store checks failed.' }
+
+    # The project embeds the public catalog, screenshots and icon. A development
+    # catalog can only be loaded as a sidecar and is never compiled into the EXE.
+    $options = @(
+        '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true',
+        '-p:EnableCompressionInSingleFile=true', '-p:PublishTrimmed=false',
+        '-o', $output, '--nologo'
+    )
+    if ($WindowsRuntime) { $options += "-p:RuntimeFrameworkVersion=$WindowsRuntime" }
+    dotnet publish $project @options
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath (Join-Path $output 'JirkaStore.exe') -PathType Leaf)) {
+        throw 'Windows publication failed.'
+    }
+
+    $sidecar = Join-Path $output 'catalog'
+    $sidecarFile = Join-Path $sidecar 'catalog.json'
+    if ($UseLocalCatalog) {
+        New-Item -ItemType Directory -Path $sidecar -Force | Out-Null
+        $data = Get-Content -LiteralPath $localCatalog -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($app in $data.apps) {
+            if ($app.kind -notin 'portable-zip','portable-exe','apk' -or $app.url -match '^https://') { continue }
+            # Local package paths have already passed the Store.Core catalog checks.
+            $packageSource = Join-Path (Split-Path -Parent $localCatalog) $app.url
+            $packageTarget = Join-Path $sidecar $app.url
+            if ((Get-FileHash -LiteralPath $packageSource -Algorithm SHA256).Hash -ne $app.sha256) {
+                throw 'A local development package does not match its catalog hash.'
+            }
+            New-Item -ItemType Directory -Path (Split-Path -Parent $packageTarget) -Force | Out-Null
+            Copy-Item -LiteralPath $packageSource -Destination $packageTarget -Force
+        }
+        Copy-Item -LiteralPath $localCatalog -Destination $sidecarFile -Force
+    } elseif (Test-Path -LiteralPath $sidecarFile -PathType Leaf) {
+        # Deactivate a previous development override without removing local data.
+        Rename-Item -LiteralPath $sidecarFile -NewName ('catalog.dev-' + [Guid]::NewGuid().ToString('N') + '.json')
+    }
+
+    if ($Android) {
+        if (!$AndroidSdk) { $AndroidSdk = $env:ANDROID_HOME }
+        if (!$AndroidSdk -and (Test-Path -LiteralPath 'C:\Program Files (x86)\Android\android-sdk')) { $AndroidSdk = 'C:\Program Files (x86)\Android\android-sdk' }
+        if (!$JavaSdk) { $JavaSdk = $env:JAVA_HOME }
+        if (!$JavaSdk -and (Test-Path -LiteralPath 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.8.101-hotspot')) { $JavaSdk = 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.8.101-hotspot' }
+        if (!$AndroidSdk -or !$JavaSdk) { throw 'Specify -AndroidSdk and -JavaSdk (JDK 17).' }
+        dotnet build 'src\Store.Android\Store.Android.csproj' -c Release "-p:AndroidSdkDirectory=$AndroidSdk" "-p:JavaSdkDirectory=$JavaSdk" --nologo
+        if ($LASTEXITCODE) { throw 'Android build failed.' }
+        & (Join-Path $PSScriptRoot 'tools\Sign-Android.ps1') -AndroidSdk $AndroidSdk -JavaSdk $JavaSdk
+    }
+    Write-Output 'Built dist/windows-v2/JirkaStore.exe'
+} finally {
+    Pop-Location
 }
-Copy-Item -LiteralPath 'README.md' -Destination 'dist\windows\README.md'
-if ($Android) {
-    if (!$AndroidSdk) { $AndroidSdk = ${env:ANDROID_HOME} }
-    if (!$AndroidSdk -and (Test-Path -LiteralPath 'C:\Program Files (x86)\Android\android-sdk')) { $AndroidSdk = 'C:\Program Files (x86)\Android\android-sdk' }
-    if (!$JavaSdk) { $JavaSdk = ${env:JAVA_HOME} }
-    if (!$JavaSdk -and (Test-Path -LiteralPath 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.8.101-hotspot')) { $JavaSdk = 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.8.101-hotspot' }
-    if (!$AndroidSdk -or !$JavaSdk) { throw 'Zadejte -AndroidSdk a -JavaSdk (JDK 17).' }
-    dotnet build 'src\Store.Android\Store.Android.csproj' -c Release "-p:AndroidSdkDirectory=$AndroidSdk" "-p:JavaSdkDirectory=$JavaSdk" --nologo
-    if ($LASTEXITCODE) { throw 'Sestavení Androidu selhalo.' }
-    & (Join-Path $PSScriptRoot 'tools\Sign-Android.ps1') -AndroidSdk $AndroidSdk -JavaSdk $JavaSdk
-}
-Write-Output 'Hotovo: dist/windows/JirkaStore.exe'

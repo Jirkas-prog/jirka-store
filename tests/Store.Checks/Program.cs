@@ -12,6 +12,19 @@ async Task Reject(Func<Task> action, string message)
     try { await action(); } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or OperationCanceledException) { rejected = true; }
     Check(rejected, message);
 }
+async Task Expect<T>(Func<Task> action, string message) where T : Exception
+{
+    try { await action(); }
+    catch (T) { Check(true, message); return; }
+    throw new Exception(message);
+}
+StoreApp Portable(string version, string content = "MZ portable fixture")
+{
+    var file = Guid.NewGuid().ToString("N") + ".exe";
+    var path = Path.Combine(root, file);
+    File.WriteAllText(path, content);
+    return new StoreApp { Id = "single", Name = "Single", Category = "pc", Kind = "portable-exe", Version = version, Url = file, EntryPoint = "Single.exe", Sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) };
+}
 StoreApp Package(string version, string file = "app.exe", string content = "executable fixture")
 {
     var name = Guid.NewGuid().ToString("N") + ".zip";
@@ -21,12 +34,24 @@ StoreApp Package(string version, string file = "app.exe", string content = "exec
 }
 try
 {
+    await IndexChecks.Run(root, Check);
     var source = Path.Combine(root, "catalog.json");
     var installer = new PortableInstaller(Path.Combine(root, "apps"));
     var first = Package("1.0.0");
     CatalogIO.WriteAtomic(source, new Catalog { Apps = [first] });
     var parsed = await CatalogIO.LoadAsync(source);
     Check(parsed.Apps.Single().Id == "sample", "catalog roundtrip");
+    foreach (var (category, label) in new[] { ("linux", "Linux"), ("macos", "macOS") })
+    {
+        var desktop = new StoreApp { Id = "store-" + category, Name = "Store", Category = category,
+            Kind = "link", InstallUrl = "https://example.org/releases" };
+        CatalogIO.Validate(new Catalog { Apps = [desktop] });
+        Check(CatalogIO.CategoryName(category) == label, label + " catalog category");
+        await Reject(() => installer.InstallAsync(first with { Category = category }, source, null),
+            "Windows ZIP cannot be relabeled as " + label);
+        await Reject(() => installer.InstallAsync(Portable("1.0.0") with { Category = category }, source, null),
+            "Windows EXE cannot be relabeled as " + label);
+    }
     await installer.InstallAsync(first, source, null);
     var firstExe = installer.Executable("sample")!;
     Check(File.ReadAllText(firstExe) == "executable fixture", "fresh install points to verified package");
@@ -55,10 +80,97 @@ try
     var occupied = Path.Combine(root, "occupied.zip"); File.WriteAllText(occupied, "keep me");
     try { await CatalogIO.DownloadAsync(first, source, occupied, null, default); } catch (IOException) { }
     Check(File.ReadAllText(occupied) == "keep me", "download never removes an existing destination");
+
+    // These HTTP fixtures are in-memory delegates. No network request is made.
+    const string remoteSource = "https://example.invalid/catalog/catalog.json";
+    static Task<HttpResponseMessage> ServerTimeout(Uri uri, CancellationToken token) =>
+        Task.FromException<HttpResponseMessage>(new TaskCanceledException("Synthetic network timeout"));
+    await Expect<HttpRequestException>(() => CatalogIO.LoadAsync(remoteSource, default, ServerTimeout), "catalog timeout allows offline fallback");
+    await Expect<HttpRequestException>(() => CatalogIO.DownloadAsync(first, remoteSource, occupied, null, default, ServerTimeout), "package timeout is a network error");
+    using (var user = new CancellationTokenSource())
+    {
+        await Expect<OperationCanceledException>(() => CatalogIO.LoadAsync(remoteSource, user.Token, (_, token) =>
+        {
+            user.Cancel();
+            return Task.FromCanceled<HttpResponseMessage>(token);
+        }), "user cancellation is distinct from network timeout");
+    }
+
+    var exe1 = Portable("1.0.0");
+    var exe2 = Portable("1.1.0", "MZ updated");
+    var link = exe1 with { Kind = "link", InstallUrl = "https://example.invalid/app", Url = "https://example.invalid/app.exe" };
+    CatalogIO.Validate(new Catalog { Apps = [link] });
+    var converted = link with { Kind = "portable-exe" };
+    CatalogIO.Validate(new Catalog { Apps = [converted] });
+    await Reject(() => installer.InstallAsync(link, source, null), "link remains external until explicitly converted");
+    var downloaded = Path.Combine(root, "downloaded.exe");
+    await CatalogIO.DownloadAsync(converted, remoteSource, downloaded, null, default, (uri, token) =>
+    {
+        Check(uri == new Uri(converted.Url), "HTTPS EXE uses the declared package URL");
+        return Task.FromResult(new HttpResponseMessage { Content = new ByteArrayContent(File.ReadAllBytes(Path.Combine(root, exe1.Url))) });
+    });
+    Check(File.ReadAllText(downloaded) == "MZ portable fixture", "simulated HTTPS EXE download verified");
+    foreach (var invalid in new[] { exe1 with { EntryPoint = "nested/tool.exe" }, exe1 with { EntryPoint = "tool.txt" }, exe1 with { Url = "http://example.invalid/test.exe" }, exe1 with { Sha256 = "" } })
+        await Expect<InvalidDataException>(() => installer.InstallAsync(invalid, source, null), "invalid portable EXE refused");
+
+    var fileUri = new Uri(source).AbsoluteUri;
+    Check((await CatalogIO.LoadAsync(fileUri)).Apps.Single().Id == first.Id, "local catalog file URI loads offline");
+    await Expect<OperationCanceledException>(() => installer.InstallAsync(exe1, source, null, cts.Token), "pre-cancelled EXE install is cancelled before staging");
+    var singleDir = Path.Combine(installer.Root, exe1.Id);
+    Check(!Directory.Exists(singleDir), "pre-cancellation creates no app directory or lock");
+    await installer.InstallAsync(exe1, fileUri, null);
+    var original = installer.Executable(exe1.Id)!;
+    Check(Path.GetFileName(original) == exe1.EntryPoint && File.ReadAllText(original) == "MZ portable fixture", "offline EXE uses declared file name");
+    var statePath = Path.Combine(singleDir, "installed.json");
+    var state = File.ReadAllBytes(statePath);
+    await Expect<InvalidDataException>(() => installer.InstallAsync(exe2 with { Sha256 = new string('0', 64) }, source, null), "EXE checksum mismatch rejected");
+    await Expect<InvalidDataException>(() => installer.InstallAsync(Portable("1.1.0", ""), source, null), "empty EXE refused");
+    foreach (var phase in new[] { "Stahuji", "Ověřuji", "Aktivuji" })
+    {
+        using var cancel = new CancellationTokenSource();
+        await Expect<OperationCanceledException>(() => installer.InstallAsync(exe2, source, message =>
+        {
+            if (message.StartsWith(phase, StringComparison.Ordinal)) cancel.Cancel();
+        }, cancel.Token), "EXE cancellation during " + phase);
+        Check(File.ReadAllBytes(statePath).SequenceEqual(state) && installer.Executable(exe1.Id) == original,
+            "cancellation leaves the active pointer untouched");
+    }
+    Check(!Directory.EnumerateFiles(singleDir, "*.download").Any() && Directory.GetDirectories(Path.Combine(singleDir, "versions")).Length == 1, "failed EXE updates clean staging files");
+    await installer.InstallAsync(exe2, source, null);
+    Check(File.ReadAllText(installer.Executable(exe2.Id)!) == "MZ updated" && File.Exists(original), "EXE update preserves the old version");
+    await Expect<InvalidOperationException>(() => installer.InstallAsync(exe2, source, null), "healthy EXE cannot be reinstalled accidentally");
+    File.Delete(installer.Executable(exe2.Id)!);
+    await Expect<InvalidOperationException>(() => installer.InstallAsync(exe1, source, null), "broken installation still refuses a downgrade");
+    await installer.InstallAsync(exe2, source, null);
+    Check(File.ReadAllText(installer.Executable(exe2.Id)!) == "MZ updated" && File.Exists(original), "same version can repair a missing EXE");
+    using (var cancel = new CancellationTokenSource())
+    using (var input = new MemoryStream(new byte[512 * 1024]))
+    using (var output = new MemoryStream())
+    {
+        await Expect<OperationCanceledException>(() => CatalogIO.CopyLimited(input, output, input.Length, cancel.Token, _ => cancel.Cancel()), "copy can be cancelled inside a single ZIP entry");
+        Check(output.Length > 0 && output.Length < input.Length, "single entry copy stops before the next block");
+    }
+    using (var cancel = new CancellationTokenSource())
+    {
+        await Expect<OperationCanceledException>(() => installer.InstallAsync(Package("1.2.0"), source, message =>
+        {
+            if (message.StartsWith("Aktivuji", StringComparison.Ordinal)) cancel.Cancel();
+        }, cancel.Token), "ZIP cancellation between extraction and activation");
+        Check(installer.GetInstalled(first.Id)!.Version == "1.1.0", "cancelled staged ZIP preserves the old version");
+    }
     foreach (var path in args.Where(a => !a.StartsWith("--")))
     {
         var catalog = await CatalogIO.LoadAsync(path);
         Check(catalog.Apps.Count > 0, "real catalog valid: " + path);
+        if (Path.GetFileName(path) == "desktop.json")
+        {
+            foreach (var group in catalog.Apps.GroupBy(a => a.SourceRepo))
+            {
+                var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new Catalog { Apps = group.ToList() }, CatalogIO.Json);
+                var verified = GitHubIndex.ReadManifest(group.Key, bytes);
+                Check(verified.Apps.SequenceEqual(group), "real repository metadata: " + group.Key);
+            }
+        }
         if (args.Contains("--local"))
         {
             var app = catalog.Apps.First(a => a.Id == "wifi-scope");

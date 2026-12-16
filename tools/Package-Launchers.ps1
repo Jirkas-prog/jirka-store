@@ -1,31 +1,54 @@
 param([switch]$IncludeAndroid)
+
 $ErrorActionPreference = 'Stop'
-$projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-Set-Location -LiteralPath $projectRoot
-$version = ([xml](Get-Content 'src\Store.Host\Store.Host.csproj')).Project.PropertyGroup.Version
-if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Neplatná verze Windows projektu.' }
-$releaseDirectory = Join-Path $projectRoot "dist\releases\$version"
-New-Item -ItemType Directory -Path $releaseDirectory -Force | Out-Null
-$archiveName = "JirkaStore-Windows-$version.zip"
-$archivePath = Join-Path $releaseDirectory $archiveName
-if (Test-Path -LiteralPath $archivePath) { throw 'Vydání už je zabalené. Publikované balíčky jsou neměnné.' }
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [IO.Compression.ZipFile]::Open($archivePath,[IO.Compression.ZipArchiveMode]::Create)
-try {
-    # Explicit allowlist prevents local project packages and signing material entering a public release.
-    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $projectRoot 'dist\windows\JirkaStore.exe'),'JirkaStore.exe') | Out-Null
-    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $projectRoot 'dist\windows\engine\JirkaStore.Host.exe'),'engine/JirkaStore.Host.exe') | Out-Null
-    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $projectRoot 'README.md'),'README.md') | Out-Null
-    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $projectRoot 'catalog\catalog.json'),'catalog/catalog.json') | Out-Null
-    Get-ChildItem -LiteralPath 'dist\windows\licenses' -File | ForEach-Object {
-        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$_.FullName,('licenses/' + $_.Name)) | Out-Null
-    }
-} finally { $zip.Dispose() }
-$names = @($archiveName)
-if ($IncludeAndroid) { Copy-Item -LiteralPath 'dist\android\JirkaStore.apk' -Destination $releaseDirectory; $names += 'JirkaStore.apk' }
-$lines = foreach ($name in $names) {
-    $hash = (Get-FileHash -LiteralPath (Join-Path $releaseDirectory $name) -Algorithm SHA256).Hash.ToLowerInvariant()
-    "$hash  $name"
+$root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$project = [xml](Get-Content -LiteralPath (Join-Path $root 'src\Store.Windows\Store.Windows.csproj') -Raw)
+$version = $project.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid Windows project version.' }
+
+$exe = Join-Path $root 'dist\windows-v2\JirkaStore.exe'
+$apk = Join-Path $root 'dist\android\JirkaStore.apk'
+$readme = Join-Path $root 'README.md'
+if (!(Test-Path -LiteralPath $exe -PathType Leaf) -or [Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion -ne $version) {
+    throw 'Build the current Windows project with build.ps1 before packaging.'
 }
-[IO.File]::WriteAllLines((Join-Path $releaseDirectory 'SHA256SUMS.txt'),$lines,[Text.UTF8Encoding]::new($false))
-Get-ChildItem -LiteralPath $releaseDirectory -File | Select-Object Name,Length
+if ($IncludeAndroid -and !(Test-Path -LiteralPath $apk -PathType Leaf)) { throw 'Build the signed Android APK first.' }
+
+$releases = Join-Path $root 'dist\releases'
+$release = Join-Path $releases $version
+if (Test-Path -LiteralPath $release) { throw 'This release directory already exists. Published versions are immutable.' }
+$archiveName = "JirkaStore-Windows-$version.zip"
+$names = @('JirkaStore.exe', $archiveName)
+if ($IncludeAndroid) { $names += 'JirkaStore.apk' }
+$staging = Join-Path $releases ('.building-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $staging -Force | Out-Null
+try {
+    # Never enumerate the build directory. It may contain local packages and settings.
+    $packagedExe = Join-Path $staging 'JirkaStore.exe'
+    Copy-Item -LiteralPath $exe -Destination $packagedExe
+    if ($IncludeAndroid) { Copy-Item -LiteralPath $apk -Destination (Join-Path $staging 'JirkaStore.apk') }
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = Join-Path $staging $archiveName
+    $zip = [IO.Compression.ZipFile]::Open($archive, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $packagedExe, 'JirkaStore.exe', [IO.Compression.CompressionLevel]::NoCompression) | Out-Null
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $readme, 'README.md') | Out-Null
+    } finally { $zip.Dispose() }
+
+    $lines = foreach ($name in $names) {
+        $hash = (Get-FileHash -LiteralPath (Join-Path $staging $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$hash  $name"
+    }
+    [IO.File]::WriteAllLines((Join-Path $staging 'SHA256SUMS.txt'), [string[]]$lines, [Text.UTF8Encoding]::new($false))
+    # Rename within dist/releases only after every artifact and checksum is complete.
+    [IO.Directory]::Move($staging, $release)
+} finally {
+    if (Test-Path -LiteralPath $staging -PathType Container) {
+        foreach ($name in ($names + 'SHA256SUMS.txt')) {
+            [IO.File]::Delete((Join-Path $staging $name))
+        }
+        [IO.Directory]::Delete($staging, $false)
+    }
+}
+Get-ChildItem -LiteralPath $release -File | Select-Object Name,Length
