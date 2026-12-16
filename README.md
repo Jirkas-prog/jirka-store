@@ -4,6 +4,14 @@ Společný katalog vlastních projektů pro **Windows 10/11 x64** a **Android 9+
 
 [Windows 1.1.0](https://github.com/Jirkas-prog/jirka-store/releases/tag/v1.1.0) · [Android 1.0.0](https://github.com/Jirkas-prog/jirka-store/releases/tag/v1.0.0). Vydání 1.1.0 mění Windows launcher; Android balíček zůstává samostatný.
 
+| Windows launcher | Android app |
+| --- | --- |
+| [![Illustration of the Windows catalog in grid view](docs/previews/jirka-store.webp)](docs/previews/jirka-store.webp) | [![Illustration of the Android catalog with installed apps and available packages](docs/previews/store-android.webp)](docs/previews/store-android.webp) |
+
+_Both illustrations use sample data. The Windows launcher shows several platforms. Android lists only Android apps._
+
+[Browse the full project catalog](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.md)
+
 ## Spuštění
 
 - Windows: stáhněte a rozbalte `JirkaStore-Windows-1.1.0.zip`, otevřete `JirkaStore.exe`. Lokálně lze použít `Spustit-Store.cmd`. Zachovejte celý obsah ZIP včetně `engine/`, `catalog/` a `licenses/`; instalační služba obsahuje vlastní .NET runtime.

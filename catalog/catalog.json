@@ -28,18 +28,18 @@
       "category": "android",
       "version": "0.1.0",
       "kind": "apk",
-      "description": "Vaše experimentální Android aplikace FreeCAD FusionFlow. Vydání 0.1.0-alpha.1, Android 10 a novější. Balíček má přibližně 150 MB.",
+      "description": "Vaše experimentální Android aplikace FreeCAD FusionFlow. Vydání 0.1.0-alpha.2, Android 10 a novější. Balíček má přibližně 150 MB.",
       "packageName": "org.freecad.fusionflow",
-      "versionCode": 1,
+      "versionCode": 2,
       "repository": "https://github.com/Jirkas-prog/freecad-android",
-      "url": "https://github.com/Jirkas-prog/freecad-android/releases/download/v0.1.0-alpha.1/FreeCAD-FusionFlow.apk",
-      "sha256": "2452c0b3790b05f280b3a08751cc1d4c92e4983e569fb0d972a855e0d70a3bc2"
+      "url": "https://github.com/Jirkas-prog/freecad-android/releases/download/v0.1.0-alpha.2/FreeCAD-FusionFlow.apk",
+      "sha256": "e2a6c898cfca880408dc1d30f2516068db9d1b3843223946b581be2d19e7b254"
     },
     {
       "id": "mybrowser-ha",
       "name": "MyBrowser",
       "category": "homeassistant",
-      "version": "0.8.1",
+      "version": "0.9.1",
       "kind": "ha-addon",
       "description": "Váš prohlížeč Brave, webová knihovna, offline archiv a hosting projektů v Home Assistant OS. Po přidání repozitáře vyberte MyBrowser. Verzi a dostupné aktualizace ověřuje Home Assistant.",
       "repository": "https://github.com/Jirkas-prog/home-assistant-addons"
@@ -48,7 +48,7 @@
       "id": "fakturocel-ha",
       "name": "Fakturocel",
       "category": "homeassistant",
-      "version": "3.8.0",
+      "version": "3.11.2",
       "kind": "ha-addon",
       "description": "Vaše fakturace, editor šablon a zálohování v Home Assistant OS. Po přidání repozitáře vyberte Fakturocel. Verzi a dostupné aktualizace ověřuje Home Assistant.",
       "repository": "https://github.com/Jirkas-prog/home-assistant-addons"
