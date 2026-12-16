@@ -1,4 +1,4 @@
-Jirka Store 2.1.0
+Jirka Store 2.2.0
 Third-party licenses and notices for the desktop distributions
 =============================================================
 

@@ -122,7 +122,8 @@ internal sealed partial class StoreWindow
                 OperatingSystem.IsLinux() ? "jirka-store-linux" : "jirka-store-windows";
             int storeIndex = library.Entries.FindIndex(e => e.App.Id == storeId);
             var store = library.Entries[storeIndex];
-            library.Entries[storeIndex] = store with { App = store.App with { Version = "2.2.0" } };
+            var offered = store with { App = store.App with { Version = "9.9.9" } };
+            library.Entries[storeIndex] = offered;
             bool ShowsStoreNotice() => main.GetVisualDescendants().OfType<Button>().Any(b =>
                 AutomationProperties.GetName(b) == "Nová verze Jirka Store" && b.Bounds.Width > 100);
             int mediaIndex = library.Entries.FindIndex(e => e.App.Id == "oleaf-ha");
@@ -146,16 +147,34 @@ internal sealed partial class StoreWindow
             DownloadIndex[oleaf.App.Id] = new("0.0.1", dest);
             RenderPage();
             await Hit("Aktualizace");
-            Check(category == "updates" && Results().Single() == pending && !HasUpdate(oleaf),
-                "Dok filtruje nové verze stažených souborů a vynechá doplňky HA");
+            Check(category == "updates" && Results().Count == 2 && Results().Contains(pending) && Results().Contains(offered)
+                && !HasUpdate(oleaf), "Dok nabízí aktualizaci obchodu i souborů a vynechá doplňky HA");
             Check(ShowsStoreNotice(), "Dok zobrazuje novou verzi obchodu samostatně");
             await Capture("dock-updates");
+            pendingStore = offered;
+            OfferPendingUpdate();
+            await Settle();
+            Check(overlay.IsVisible && overlay.GetVisualDescendants().OfType<Button>().Any(b =>
+                AutomationProperties.GetName(b) == "Aktualizovat a restartovat"), "Dotaz na aktualizaci a restart");
+            await Hit("Později");
+            pendingStore = offered;
+            OfferPendingUpdate();
+            Check(!overlay.IsVisible, "Odložená verze se automaticky znovu nenabídne");
+            await Hit("Nová verze Jirka Store");
+            Check(overlay.IsVisible, "I odloženou verzi lze znovu vybrat ručně");
+            await Hit("Později");
+            selection = pending.App.Id;
             SetSkin("desk");
             await Settle();
-            Check(Results().Single() == pending && main.GetVisualDescendants().OfType<Button>().Any(b =>
+            Check(Results().Contains(pending) && main.GetVisualDescendants().OfType<Button>().Any(b =>
                 AutomationProperties.GetName(b) == "Stáhnout novou verzi"), "Pracovní stůl nabízí ověřenou aktualizaci");
-            Check(ShowsStoreNotice(), "Pracovní stůl zobrazuje samostatný odkaz na vydání obchodu");
+            Check(ShowsStoreNotice(), "Pracovní stůl zobrazuje samostatnou nabídku aktualizace obchodu");
             await Capture("desk-updates");
+            Details(offered);
+            await Hit("Aktualizovat Store");
+            Check(overlay.GetVisualDescendants().OfType<Button>().Any(b => AutomationProperties.GetName(b) == "Později"),
+                "Ruční aktualizace z detailu vyžaduje potvrzení");
+            await Hit("Později");
             library.Entries[storeIndex] = store;
             bool kept = false;
             try { await SavePackage(upgrade, file, dest, false, null, default); }
@@ -174,10 +193,10 @@ internal sealed partial class StoreWindow
 
             var link = new StoreApp { Id = "web-check", Name = "Zkušební odkaz", Category = "web",
                 Kind = "link", InstallUrl = "https://example.org/project" };
-            var custom = new Catalog { Apps = [upgrade, link] };
+            var custom = new Catalog { Apps = [upgrade, link, offered.App] };
             CatalogIO.WriteAtomic(file, custom);
             await Reload(file);
-            Check(library.Custom && !IsCurrent(pending) && Results("updates", "").Count == 0,
+            Check(library.Custom && OfficialStore == null && !IsCurrent(pending) && Results("updates", "").Count == 0,
                 "Vlastní katalog nesdílí stažené balíčky se shodným ID z jiného zdroje");
             var remote = library.Entries.Single(e => e.App.Id == link.Id);
             Primary(remote);
@@ -208,6 +227,7 @@ internal sealed partial class StoreWindow
             catch (OperationCanceledException) { cancelled = true; }
             Check(cancelled && !File.Exists(cancelledFile) && !Directory.EnumerateFiles(source, "*.part").Any(),
                 "Stažení ze starého katalogu se před uložením zruší a uklidí");
+            await UnixUpdate.VerifyInIsolation(Check);
             exitCode = 0;
         }
         catch (Exception ex) { File.AppendAllText(log, ex.ToString()); Console.Error.WriteLine(ex); }

@@ -13,16 +13,16 @@ V jednom katalogu najdete programy pro počítač, doplňky pro Home Assistant, 
 
 ## Stažení a první spuštění
 
-Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro práci offline a obrázky. Před spuštěním zavřete starší verzi. Stažený soubor porovnejte s [kontrolními součty SHA-256 pro počítače](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/SHA256SUMS.txt).
+Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro práci offline a obrázky. Před spuštěním zavřete starší verzi. Stažený soubor porovnejte s [kontrolními součty SHA-256 pro počítače](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/SHA256SUMS.txt).
 
 | Zařízení | Stažení | První spuštění |
 | --- | --- | --- |
-| Windows 10 nebo 11 x64 | [EXE 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore.exe) · [ZIP s návodem](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Windows-2.1.0.zip) | Pokud jste zvolili ZIP, rozbalte ho. Spusťte `JirkaStore.exe`. |
-| Linux x64 | [tar.gz 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Linux-x64-2.1.0.tar.gz) | Rozbalte archiv a z jeho složky spusťte `./bin/JirkaStore`. |
-| Linux ARM64 | [tar.gz 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Linux-arm64-2.1.0.tar.gz) | Použijte stejný příkaz jako pro x64. |
-| Mac s čipem Apple | [ARM64 ZIP 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-macOS-arm64-2.1.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
-| Mac s procesorem Intel | [x64 ZIP 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-macOS-x64-2.1.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
-| Telefon nebo tablet s Androidem 9 a novějším | [Podepsané APK 1.0.1](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.1/JirkaStore.apk) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
+| Windows 10 nebo 11 x64 | [EXE 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore.exe) · [ZIP s návodem](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Windows-2.2.0.zip) | Pokud jste zvolili ZIP, rozbalte ho. Spusťte `JirkaStore.exe`. |
+| Linux x64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-x64-2.2.0.tar.gz) | Rozbalte archiv a z jeho složky spusťte `./bin/JirkaStore`. |
+| Linux ARM64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-arm64-2.2.0.tar.gz) | Použijte stejný příkaz jako pro x64. |
+| Mac s čipem Apple | [ARM64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-arm64-2.2.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
+| Mac s procesorem Intel | [x64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-x64-2.2.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
+| Telefon nebo tablet s Androidem 9 a novějším | [Podepsané APK 1.0.2](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.2/JirkaStore.apk) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
 
 > Obě sestavení pro Mac mají místní podpis ad hoc. Nemají podpis Apple Developer ID ani notarizaci, takže macOS může spuštění zablokovat. Aplikaci jsme spustili ve Windows x64 a v Linuxu x64 přes WSL. U Linuxu ARM64 a obou verzí pro Mac jsme zkontrolovali archivy bez spuštění aplikace.
 
@@ -31,8 +31,8 @@ Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro prác
 - **Windows** umí spravovat přenosné aplikace jako WorkFlow Media a CoolTakt. Před aktivací nové verze obchod ověří SHA-256. Původní složka zůstane na disku. Soubory uložené vedle EXE se mezi verzemi automaticky nekopírují. Instalátor Immich Expander se uloží na zvolené místo a spustíte ho samostatně.
 - **Linux a macOS** umožňují stáhnout a ověřit balíčky Windows a Androidu pro přenos na jiné zařízení. Instalátory Windows se na těchto systémech nespouštějí. Knihovna může nabídnout novější verzi dříve staženého souboru.
 - **Home Assistant** spravuje instalace a aktualizace doplňků. Jednou [přidejte repozitář](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons), otevřete požadovaný doplněk a potvrďte instalaci v Home Assistantu. [Ukázka detailu O-Leaf](docs/previews/oleaf.png). Webový instalátor ESP32 vyžaduje prohlížeč s podporou Web Serial.
-- **Aktualizace samotného obchodu na počítači** se zobrazí, když výchozí katalog nabídne novější verzi pro váš systém. Stáhněte odpovídající vydání a ručně nahraďte starou kopii. Obchod své spuštěné soubory nepřepisuje.
-- **Android** podle `versionCode` vyhledává novější APK včetně samotného obchodu. Před instalací ověřuje kontrolní součet, název balíčku a číslo verze. Při aktualizaci porovnává podpisové certifikáty s nainstalovanou verzí. Instalaci potvrzujete v Androidu. Pokud systém požádá o povolení instalací z tohoto zdroje, po jeho udělení se vraťte a spusťte instalaci znovu.
+- **Aktualizace samotného obchodu na počítači** od verze 2.2.0 vyžadují jedno potvrzení. Obchod stáhne balíček pro váš systém, porovná jeho velikost i SHA-256 s údaji o stabilním vydání na GitHubu, ověří start nové verze a ukončí původní okno. Pokud nová verze start nepotvrdí, obchod se pokusí obnovit původní kopii. Po volbě **Později** se k nabídce vrátíte v části **Aktualizace**. Pro výměnu potřebujete právo zápisu do složky aplikace. Při přechodu z verze 2.1 nebo starší stáhněte aktuální verzi jednou ručně.
+- **Android** nabídne vlastní aktualizaci automaticky. Při stažení APK kontroluje SHA-256, identifikátor aplikace, vyšší číslo sestavení a shodu podpisu s nainstalovanou verzí. Android může vyžadovat povolení instalací z tohoto zdroje, potvrzení instalace a následné klepnutí na **Otevřít**. Ve verzi 1.0.1 přejděte na kartu Jirka Store a zvolte aktualizaci.
 
 ## Jak funguje živý katalog GitHubu
 

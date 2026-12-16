@@ -65,6 +65,7 @@ internal sealed partial class StoreWindow
     void ClosePanel()
     {
         back = null; overlay.Content = null; overlay.IsVisible = false; main.IsEnabled = true;
+        if (pendingStore != null) Avalonia.Threading.Dispatcher.UIThread.Post(OfferPendingUpdate);
     }
 
     void Settings()
@@ -93,7 +94,7 @@ internal sealed partial class StoreWindow
         At(buttons, ActionButton("Načíst a uložit", "check", () => _ = Reload(source.Text ?? "", true), true), 1);
         items.Children.Add(buttons);
         var info = GridOf("*,Auto", "*");
-        At(info, Text("Jirka Store 2.1.0", 12, Subtle));
+        At(info, Text("Jirka Store " + UnixUpdate.Version, 12, Subtle));
         At(info, Click(Text("Licence", 12, Violet), "Licence", () =>
         {
             using var reader = new StreamReader(typeof(StoreWindow).Assembly.GetManifestResourceStream("THIRD-PARTY-NOTICES.txt")
@@ -127,7 +128,7 @@ internal sealed partial class StoreWindow
         searchAll.Focus();
     }
 
-    string PrimaryLabel(Entry e) => HasUpdate(e) ? "Stáhnout novou verzi"
+    string PrimaryLabel(Entry e) => IsStoreUpdate(e) ? "Aktualizovat Store" : HasUpdate(e) ? "Stáhnout novou verzi"
         : e.Portable ? (e.App.Kind == "portable-zip" ? "Stáhnout ZIP" : "Stáhnout EXE")
         : e.App.Id.StartsWith("jirka-store-", StringComparison.Ordinal) && e.App.Kind == "link" ? "Zobrazit vydání"
         : e.App.Kind == "ha-addon" && string.IsNullOrEmpty(e.App.InstallUrl) ? "Přidat repozitář" : e.Status;
@@ -137,6 +138,7 @@ internal sealed partial class StoreWindow
     void Primary(Entry item)
     {
         if (item.App.Kind == "draft" || !CheckCurrent(item)) return;
+        if (IsStoreUpdate(item)) { AskStoreUpdate(item); return; }
         if (Downloadable(item))
         {
             if (!library.Custom) { _ = Download(item); return; }
@@ -182,12 +184,8 @@ internal sealed partial class StoreWindow
     {
         var title = "Nový Store " + item.Version;
         var button = Click(Row(6, Symbol("update", 15, Violet), Text(title, 12, Violet, FontWeight.Bold)),
-            "Nová verze Jirka Store", () =>
-            {
-                if (library.StoreUpdate != item || changingSource || library.Custom) return;
-                OpenLink("https://github.com/Jirkas-prog/jirka-store/releases/latest");
-            }, dark ? White : Pale, Paint("#E6E0FF"), 13, new(10, 8));
-        ToolTip.SetTip(button, "Jirka Store " + item.Version + " · Zobrazit veřejné vydání na GitHubu");
+            "Nová verze Jirka Store", () => AskStoreUpdate(item), dark ? White : Pale, Paint("#E6E0FF"), 13, new(10, 8));
+        ToolTip.SetTip(button, "Jirka Store " + item.Version + " · Nabídka aktualizace a restartu");
         button.VerticalAlignment = V.Center;
         button.HorizontalAlignment = H.Center;
         return button;
@@ -215,7 +213,10 @@ internal sealed partial class StoreWindow
         At(header, Stack(7, Text(app.Name, narrow && !full ? 17 : 20, Ink, FontWeight.Bold, true),
             Row(7, Symbol(app.Category, 15, Subtle), Text(item.Platform, 13, Subtle))), 1).VerticalAlignment = V.Center;
         var lines = Stack(17, header);
-        if (HasUpdate(item))
+        if (IsStoreUpdate(item))
+            lines.Children.Add(Box(Text($"Aktualizace obchodu z verze {UnixUpdate.Version} na {item.App.Version}. Po potvrzení se aplikace restartuje.",
+                13, Violet, FontWeight.SemiBold, true), Pale, 10, new(12)));
+        else if (HasUpdate(item))
         {
             var saved = DownloadIndex[DownloadKey(item)];
             lines.Children.Add(Box(Stack(4, Text($"v{saved.Version}  →  {item.Version}", 14, Violet, FontWeight.Bold),
@@ -223,7 +224,7 @@ internal sealed partial class StoreWindow
                 Pale, 10, new(12)));
         }
         var actions = GridOf("*,Auto", "*");
-        var primary = ActionButton(PrimaryLabel(item), Downloadable(item) ? "download" : "link", () => Primary(item), true);
+        var primary = ActionButton(PrimaryLabel(item), IsStoreUpdate(item) ? "update" : Downloadable(item) ? "download" : "link", () => Primary(item), true);
         primary.IsEnabled = app.Kind != "draft";
         At(actions, primary);
         var pin = GlyphButton(liked ? "Odebrat z oblíbených" : "Přidat do oblíbených", liked ? "liked" : "heart", () => Favorite(item),

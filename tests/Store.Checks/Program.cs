@@ -35,6 +35,7 @@ StoreApp Package(string version, string file = "app.exe", string content = "exec
 try
 {
     await IndexChecks.Run(root, Check);
+    await ReleaseChecks.Run(root, Check);
     var source = Path.Combine(root, "catalog.json");
     var installer = new PortableInstaller(Path.Combine(root, "apps"));
     var first = Package("1.0.0");

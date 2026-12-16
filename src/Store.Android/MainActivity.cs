@@ -105,7 +105,7 @@ public sealed partial class MainActivity : Activity
         {
             if (destroyed || !foreground) return;
             if (pendingProgress != null && pendingProgress != status.Text) status.Text = pendingProgress;
-            if (!busy && SystemClock.ElapsedRealtime() >= nextCheck &&
+            if (!busy && updateDialog == null && SystemClock.ElapsedRealtime() >= nextCheck &&
                 source.Text?.Trim() == CatalogIO.DesktopSource && sourcePanel.Visibility != ViewStates.Visible)
                 _ = Refresh();
             timer.PostDelayed(tick!, busy ? 150 : 1000);
@@ -117,8 +117,10 @@ public sealed partial class MainActivity : Activity
     {
         base.OnResume();
         foreground = true;
-        timer.Post(tick);
         Render();
+        NotifyInstalledVersion();
+        ResumeStoreUpdate();
+        timer.Post(tick);
     }
 
     protected override void OnPause()
@@ -137,6 +139,7 @@ public sealed partial class MainActivity : Activity
     protected override void OnDestroy()
     {
         destroyed = true;
+        updateDialog?.Dismiss();
         operation?.Cancel();
         mediaOperation?.Cancel();
         timer?.RemoveCallbacksAndMessages(null);
@@ -169,7 +172,8 @@ public sealed partial class MainActivity : Activity
 
     async Task Refresh(bool startup = false)
     {
-        if (busy || destroyed) return;
+        if (busy || destroyed || updateDialog != null || awaitingPermission != null) return;
+        pendingOffer = null;
         nextCheck = SystemClock.ElapsedRealtime() + 30 * 60 * 1000;
         using var cts = new CancellationTokenSource();
         operation = cts;
@@ -224,6 +228,7 @@ public sealed partial class MainActivity : Activity
             else ClearPictures();
             try { CatalogIO.WriteAtomic(SnapshotPath, new SavedCatalog(requested, next)); }
             catch (Exception) { pendingProgress = "Načteno. Nepodařilo se uložit kopii pro režim offline."; }
+            if (trusted && !incomplete) pendingOffer = StoreUpdate.FreshOffer(baseline, next, requested);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested) { pendingProgress = "Načítání zrušeno."; }
         catch (Exception)
@@ -239,6 +244,7 @@ public sealed partial class MainActivity : Activity
             if (!destroyed)
             {
                 SetBusy(false);
+                ResumeStoreUpdate();
                 if (restoreScroll > 0) { int y = restoreScroll; restoreScroll = 0; scroll.Post(() => scroll.ScrollTo(0, y)); }
             }
         }
@@ -304,6 +310,7 @@ public sealed partial class MainActivity : Activity
         bool selfUpdate = false;
         foreach (var app in catalog.Apps.Where(a => a.Category == "android"))
         {
+            if (app.Kind == "apk" && app.PackageName == PackageName && !StoreUpdate.IsOfficial(app, loadedSource)) continue;
             string? installedName = null;
             var installed = app.Kind == "apk" ? InstalledVersion(app, out installedName) : 0;
             bool available = installed > 0 && installed < app.VersionCode && app.Kind == "apk";
@@ -355,7 +362,12 @@ public sealed partial class MainActivity : Activity
             if (app.Kind == "apk" && installed < app.VersionCode)
             {
                 string label = installed == 0 ? "Instalovat" : app.PackageName == PackageName ? "Aktualizovat Jirka Store" : "Aktualizovat";
-                var action = Button(label, () => Install(app));
+                var action = Button(label, () =>
+                {
+                    if (app.PackageName != PackageName) return Install(app);
+                    OfferStoreUpdate(app, manual: true);
+                    return Task.CompletedTask;
+                });
                 action.Enabled = !busy;
                 action.SetBackgroundColor(busy ? Color.Rgb(218, 227, 231) : Green);
                 action.SetTextColor(busy ? Ink : Color.White);
@@ -390,7 +402,8 @@ public sealed partial class MainActivity : Activity
     {
         using var archive = manager.GetPackageArchiveInfo(path, PackageInfoFlags.SigningCertificates)
             ?? throw new InvalidDataException("Stažený soubor není platné podepsané APK.");
-        if (archive.PackageName != app.PackageName || archive.LongVersionCode != app.VersionCode)
+        if (archive.PackageName != app.PackageName || archive.LongVersionCode != app.VersionCode ||
+            app.PackageName == StoreUpdate.Package && archive.VersionName != app.Version)
             throw new InvalidDataException("Identita nebo verze APK nesouhlasí s katalogem.");
         var incoming = SigningCertificates(archive);
         try
@@ -402,15 +415,24 @@ public sealed partial class MainActivity : Activity
             if (!SigningCertificates(current).SetEquals(incoming))
                 throw new InvalidDataException("Podpis aktualizace se liší od nainstalované aplikace. Aktualizace byla zastavena.");
         }
-        catch (PackageManager.NameNotFoundException) { /* First install. Android still requires user confirmation. */ }
+        catch (PackageManager.NameNotFoundException) when (app.PackageName != StoreUpdate.Package)
+        { /* First install. Android still requires user confirmation. */ }
     }
 
     async Task Install(StoreApp app)
     {
         if (busy || !foreground || destroyed) return;
+        bool self = app.PackageName == PackageName;
+        if (self && !CanUpdateStore(app)) return;
         if (!PackageManager!.CanRequestPackageInstalls())
         {
-            pendingProgress = "Povolte instalace z Jirka Store, vraťte se a znovu klepněte na Instalovat.";
+            if (self)
+            {
+                awaitingPermission = app;
+                permissionDeadline = SystemClock.ElapsedRealtime() + 5 * 60 * 1000;
+                pendingProgress = "Povolte instalace z Jirka Store a vraťte se do obchodu.";
+            }
+            else pendingProgress = "Povolte instalace z Jirka Store, vraťte se a znovu klepněte na Instalovat.";
             StartActivity(new Intent(global::Android.Provider.Settings.ActionManageUnknownAppSources, Uri.Parse("package:" + PackageName)));
             return;
         }
@@ -436,7 +458,9 @@ public sealed partial class MainActivity : Activity
             intent.AddFlags(ActivityFlags.GrantReadUriPermission);
             intent.ClipData = ClipData.NewRawUri("APK", uri);
             StartActivity(intent); handedToAndroid = true;
-            pendingProgress = "Balíček ověřen. Dokončete instalaci v systémovém dialogu Androidu.";
+            pendingProgress = self
+                ? "Potvrďte aktualizaci v Androidu. Pak případně klepněte na „Otevřít“ nebo na ikonu Jirka Store."
+                : "Balíček ověřen. Dokončete instalaci v systémovém dialogu Androidu.";
         }
         catch (OperationCanceledException) { pendingProgress = "Stahování zrušeno."; }
         finally

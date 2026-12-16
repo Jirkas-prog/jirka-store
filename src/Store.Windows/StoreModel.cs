@@ -53,6 +53,7 @@ internal sealed class Library
     public readonly string Bundle;
     public Options Settings { get; }
     public string LoadedSource { get; private set; } = "";
+    public bool LiveOfficialRefresh { get; private set; }
     public string Source => File.Exists(Bundle) && Settings.Source == CatalogIO.DesktopSource ? Bundle : Settings.Source;
     public List<Entry> Entries { get; private set; } = [];
     public bool Custom => LoadedSource != CatalogIO.DesktopSource && LoadedSource != "embedded";
@@ -64,7 +65,8 @@ internal sealed class Library
             string id = OperatingSystem.IsMacOS() ? "jirka-store-macos" :
                 OperatingSystem.IsLinux() ? "jirka-store-linux" : "jirka-store-windows";
             var version = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
-            return Entries.Find(e=>e.App.Id==id && CatalogIO.IsNewer(e.App.Version, version));
+            return Entries.Find(e=>e.App.Id==id && e.App.SourceRepo=="jirka-store" && e.App.Kind=="link"
+                && e.App.Repository=="https://github.com/Jirkas-prog/jirka-store" && CatalogIO.IsNewer(e.App.Version, version));
         }
     }
 
@@ -163,13 +165,14 @@ internal sealed class Library
 
     public async Task<string> RefreshAsync(string requested, CancellationToken ct, bool change = false)
     {
+        LiveOfficialRefresh=false;
         requested = requested.Trim();
         if (requested.Length == 0 || requested == CatalogIO.DefaultSource) requested = CatalogIO.DesktopSource;
         if (!Path.IsPathFullyQualified(requested)) requested = CatalogIO.Https(requested).AbsoluteUri;
         var source = requested == CatalogIO.DesktopSource && File.Exists(Bundle) ? Bundle : requested;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(55));
-        bool indexed=false;
+        bool indexed=false, freshStore=false;
         var result = await Task.Run(async () =>
         {
             Catalog next;
@@ -203,6 +206,8 @@ internal sealed class Library
                     next=await GitHubIndex.RefreshAsync(seed, timeout.Token);
                     Prepare(next,source);
                     indexed=true;
+                    freshStore=next.Apps.Any(a=>a.SourceRepo=="jirka-store" && a.Id=="jirka-store-windows"
+                        && !seed.Apps.Any(cached=>ReferenceEquals(cached,a)));
                 }
                 catch (Exception ex) when (ex is IOException or HttpRequestException or JsonException or InvalidDataException)
                 { next=seed; }
@@ -224,6 +229,7 @@ internal sealed class Library
         }
         Entries = result.view;
         LoadedSource = source;
+        LiveOfficialRefresh = indexed && freshStore && !Custom;
         try { CatalogIO.WriteAtomic(Cache, new StoredCatalog(source, result.next)); }
         catch (Exception) { return "Katalog načten. Nepodařilo se uložit kopii pro režim offline."; }
         var count=Entries.Count(e=>e.Update)+(StoreUpdate==null?0:1);

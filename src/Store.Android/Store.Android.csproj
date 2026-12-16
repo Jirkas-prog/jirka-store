@@ -7,8 +7,8 @@
     <Nullable>enable</Nullable>
     <ApplicationId>cz.jirkas.store</ApplicationId>
     <RootNamespace>Jirka.Store.AndroidApp</RootNamespace>
-    <ApplicationVersion>2</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.2</ApplicationDisplayVersion>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <PublishTrimmed>false</PublishTrimmed>
@@ -18,9 +18,9 @@
   <ItemGroup>
     <ProjectReference Include="../Store.Core/Store.Core.csproj" />
     <AndroidAsset Include="../../catalog/desktop.json" Link="catalog.json" />
-    <AndroidAsset Include="../../assets/screens/*android.jpg;../../assets/screens/zephyr-termux.jpg"
+    <AndroidAsset Include="../../assets/screens/*android.jpg;../../assets/screens/zephyr-termux.jpg;../../assets/screens/*craft.jpg;../../assets/screens/craft-hub.jpg"
                   Link="media/%(Filename)%(Extension)" />
-    <AndroidAsset Include="../Store.Windows/DockAssets/icons/*android.png;../Store.Windows/DockAssets/icons/zephyr-termux.png"
+    <AndroidAsset Include="../Store.Windows/DockAssets/icons/*android.png;../Store.Windows/DockAssets/icons/zephyr-termux.png;../Store.Windows/DockAssets/icons/*craft.png;../Store.Windows/DockAssets/icons/craft-hub.png"
                   Link="media/%(Filename)%(Extension)" />
     <AndroidAsset Include="../Store.Windows/DockAssets/NOTICE.txt" Link="media/NOTICE.txt" />
   </ItemGroup>

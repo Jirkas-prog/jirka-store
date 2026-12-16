@@ -296,7 +296,7 @@ internal sealed partial class StoreWindow
             var star=new Rectangle(r.Right-224,r.Y+14,36,36);
             if(Hotspot("star"+e.App.Id,"Oblíbené · "+e.App.Name,star,()=>Favorite(e)))Box(star,White(35),16);
             Glyph(Prefs.Favorites.Contains(e.App.Id)?"\uEB52":"\uEB51",star,17,Color.White);
-            Button("action"+e.App.Id,e.Status,new(r.Right-176,r.Y+12,162,39),()=>Primary(e),enabled:!Busy&&e.App.Kind!="draft");
+            Button("action"+e.App.Id,ActionText(e),new(r.Right-176,r.Y+12,162,39),()=>Primary(e),enabled:!Busy&&e.App.Kind!="draft");
         }
         g.Restore(saved);clipArea=new(0,0,width,height);
     }

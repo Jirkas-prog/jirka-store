@@ -13,7 +13,10 @@ internal static class Program
         {
             if (args is ["--verify-ui", var folder]) return Verification.Run(Path.GetFullPath(folder));
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JirkaStore");
-            using var form = new StoreWindow(new Library(root));
+            Func<bool>? handshake=null;
+            if (args is ["--after-update",var nonce,var expected])
+                handshake=()=>WindowsUpdate.ConfirmStartup(nonce,expected);
+            using var form = new StoreWindow(new Library(root), afterUpdate:handshake);
             Application.Run(form);
             return 0;
         }
@@ -45,7 +48,7 @@ internal sealed partial class StoreWindow : Form
     Entry? Detail => library.Entries.Find(x => x.App.Id == selected);
     bool Busy => operation != null;
 
-    internal StoreWindow(Library data, bool test = false)
+    internal StoreWindow(Library data, bool test = false, Func<bool>? afterUpdate=null)
     {
         testing = test;
         library = data;
@@ -75,7 +78,17 @@ internal sealed partial class StoreWindow : Form
         library.StartOffline();
         status = library.LoadedSource == "embedded" ? "Přibalený katalog" : "Uložený katalog";
         UpdateResults();
-        if (!test) Shown += (_, _) => { ActiveControl = null; if (!choosing) StartUpdates(); };
+        if (!test) Shown += (_, _) =>
+        {
+            ActiveControl = null;
+            if (afterUpdate!=null)
+            {
+                Refresh();
+                if (!afterUpdate()) { Close(); return; }
+                Message("Jirka Store byl aktualizován na verzi "+WindowsUpdate.Version+".");
+            }
+            if (!choosing) StartUpdates();
+        };
         FormClosing += (_, e) =>
         {
             if (Busy)
@@ -172,12 +185,13 @@ internal sealed partial class StoreWindow : Form
         try { action(); } catch (Exception ex) { Fail(ex); }
     }
 
-    async void Run(string label, Func<CancellationToken, Task<string>> job, bool transfer = false)
+    async void Run(string label, Func<CancellationToken, Task<string>> job, bool transfer = false, Action? onSuccess = null)
     {
         if (Busy) { Message("Nejprve dokončete nebo zrušte aktuální operaci."); return; }
         using var cts = new CancellationTokenSource();
         operation = cts; Message(label); pulse.Start();
-        try { Message(await job(cts.Token)); }
+        bool success=false;
+        try { Message(await job(cts.Token)); success=true; }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         { Message("Operace zrušena. Dokončené instalace zůstaly zachované."); }
         catch (Exception ex)
@@ -193,9 +207,11 @@ internal sealed partial class StoreWindow : Form
             UpdateResults();
             if (closing) BeginInvoke(Close);
         }
+        if (success && !closing && !IsDisposed) onSuccess?.Invoke();
     }
     void Reload(string? source = null) =>
-        Run("Aktualizuji katalog…", ct => library.RefreshAsync(source ?? Prefs.Source, ct, source != null));
+        Run("Aktualizuji katalog…", ct => library.RefreshAsync(source ?? Prefs.Source, ct, source != null),
+            onSuccess:OfferStoreUpdate);
 
     bool Confirm(string message) => !testing && MessageBox.Show(this, message, "Jirka Store",
         MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
@@ -271,7 +287,8 @@ internal sealed partial class StoreWindow : Form
     }
     void Primary(Entry entry)
     {
-        if (entry.Portable)
+        if (entry==library.StoreUpdate) AskForStoreUpdate(entry);
+        else if (entry.Portable)
         {
             if (entry.Installed != "" && !entry.Update) Launch(entry);
             else Install(entry);

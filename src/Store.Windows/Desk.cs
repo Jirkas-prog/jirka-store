@@ -461,15 +461,15 @@ internal sealed partial class StoreWindow
         int h = compact ? 39 : 43;
         var action = new Rectangle(x, y, w - h - 10, h);
         bool enabled = !Busy && e.App.Kind != "draft";
-        bool hot = enabled && Hotspot("deskPrimary", e.Status + " · " + e.App.Name, action, () => Primary(e));
+        bool hot = enabled && Hotspot("deskPrimary", ActionText(e) + " · " + e.App.Name, action, () => Primary(e));
         Box(action, !enabled ? Hot : hot ? C("5135B9") : ActionColor, 10, enabled ? null : Line);
         var fg = enabled ? Color.White : Muted;
-        int text = (int)Math.Ceiling(g.MeasureString(e.Status, Face(14, "Segoe UI Semibold")).Width);
+        int text = (int)Math.Ceiling(g.MeasureString(ActionText(e), Face(14, "Segoe UI Semibold")).Width);
         int start = action.X + (action.Width - text - 25) / 2;
         string symbol = e.App.Kind == "draft" ? "\uE823" : e.App.Kind == "ha-addon" ? "\uE80F" :
             e.Installed != "" && !e.Update ? "\uE768" : e.Portable || e.Setup || e.App.Kind == "apk" ? "\uE896" : "\uE8A7";
         Glyph(symbol, new(start, y, 20, h), 16, fg);
-        Label(e.Status, new(start + 26, y, text + 4, h), 14, fg, true);
+        Label(ActionText(e), new(start + 26, y, text + 4, h), 14, fg, true);
         DeskHeart(e, new(x + w - h, y, h, h), true);
         y += h + (compact ? 15 : 24);
 
@@ -510,7 +510,7 @@ internal sealed partial class StoreWindow
         }
         Property("Verze", e.Version == "" ? "–" : e.App.Version);
         Property("Distribuce", e.App.Id == "freecad-fusion" ? "Doplněk pro FreeCAD" : e.Type);
-        Property("Stav", e.Broken ? "Vyžaduje opravu" : e.Update ? "Nová verze" :
+        Property("Stav", e.Broken ? "Vyžaduje opravu" : e.Update || e==library.StoreUpdate ? "Nová verze" :
             e.Installed != "" ? "Nainstalováno" : e.App.Kind == "draft" ? "Ve vývoji" : "K dispozici", true);
         y += rulePad;
         Rule(Line, x, y, x + w, y);

@@ -103,7 +103,7 @@ internal sealed partial class StoreWindow : Window
         {
             if (transfer == null) return;
             args.Cancel = true;
-            transfer.Cancel();
+            if (!committingUpdate) transfer.Cancel();
         };
         Closed += (_, _) =>
         {
@@ -111,9 +111,21 @@ internal sealed partial class StoreWindow : Window
             clock.Stop(); messageTimer.Stop(); resizeTimer.Stop();
             foreach (var b in images.Values) b.Dispose();
         };
-        Opened += (_, _) =>
+        Opened += async (_, _) =>
         {
             RenderPage();
+            if (Restart.TakeNonce() is { } nonce)
+            {
+                stage.IsEnabled = false;
+                await Dispatcher.UIThread.InvokeAsync(UpdateLayout, DispatcherPriority.Background);
+                bool ready = await Restart.NotifyReady(nonce);
+                if (!ready || Program.CheckDirectory != null)
+                {
+                    ((IClassicDesktopStyleApplicationLifetime)Application.Current!.ApplicationLifetime!).Shutdown(ready ? 0 : 1);
+                    return;
+                }
+                stage.IsEnabled = true;
+            }
             if (Program.CheckDirectory is { } folder) Dispatcher.UIThread.Post(() => _ = Verify(folder));
             else { clock.Start(); _ = Reload(); }
         };
@@ -147,7 +159,7 @@ internal sealed partial class StoreWindow : Window
         return key switch
         {
             "downloads" => entries.Where(Downloaded).ToList(),
-            "updates" => entries.Where(HasUpdate).ToList(),
+            "updates" => entries.Where(e => IsStoreUpdate(e) || HasUpdate(e)).ToList(),
             _ => entries
         };
     }
@@ -173,11 +185,12 @@ internal sealed partial class StoreWindow : Window
         Save();
         ClosePanel();
         RenderPage();
+        OfferPendingUpdate();
     }
 
     async Task Reload(string? source = null, bool announce = false)
     {
-        if (refreshing) { if (announce) Notify("Aktualizace už probíhá."); return; }
+        if (refreshing || committingUpdate) { if (announce) Notify("Aktualizace už probíhá."); return; }
         if (source == null && (transfer != null || overlay.IsVisible)) return;
         changingSource = source != null;
         if (changingSource) transfer?.Cancel();
@@ -185,6 +198,7 @@ internal sealed partial class StoreWindow : Window
         try
         {
             var result = await library.RefreshAsync(source ?? Prefs.Source, lifetime.Token, source != null);
+            pendingStore = library.LiveOfficialRefresh ? library.StoreUpdate : null;
             if (source != null) { ClosePanel(); category = "all"; query = ""; selection = null; }
             page = 0;
             RenderPage();
@@ -196,7 +210,7 @@ internal sealed partial class StoreWindow : Window
             Notify(announce ? "Katalog se nepodařilo načíst. " + ex.Message : "Offline · Používáte uložený katalog.");
         }
         catch (OperationCanceledException) { }
-        finally { refreshing = changingSource = false; }
+        finally { refreshing = changingSource = false; OfferPendingUpdate(); }
     }
 
     // A detail, confirmation or file picker can outlive the catalog it was opened from.
@@ -215,6 +229,7 @@ internal sealed partial class StoreWindow : Window
     {
         if (e.Key == Key.Escape)
         {
+            if (committingUpdate) { e.Handled = true; return; }
             if (transfer != null) transfer.Cancel();
             else if (back != null) back();
             else if (query != "" && search != null) search.Text = "";

@@ -13,16 +13,16 @@ Find desktop apps, Home Assistant add-ons, Android packages and ESP32 tools in o
 
 ## Download and run
 
-The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [desktop SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/SHA256SUMS.txt) before opening a file.
+The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [desktop SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/SHA256SUMS.txt) before opening a file.
 
 | Device | Download | First launch |
 | --- | --- | --- |
-| Windows 10 or 11 x64 | [EXE 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore.exe) · [ZIP with instructions](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Windows-2.1.0.zip) | Extract the ZIP if needed and run `JirkaStore.exe`. |
-| Linux x64 | [tar.gz 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Linux-x64-2.1.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
-| Linux ARM64 | [tar.gz 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-Linux-arm64-2.1.0.tar.gz) | Use the same command on ARM64. |
-| Mac with Apple silicon | [ARM64 ZIP 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-macOS-arm64-2.1.0.zip) | Unzip and open `Jirka Store.app`. |
-| Mac with Intel | [x64 ZIP 2.1.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.1.0/JirkaStore-macOS-x64-2.1.0.zip) | Unzip and open `Jirka Store.app`. |
-| Android 9+ phone or tablet | [Signed APK 1.0.1](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.1/JirkaStore.apk) | Both devices use the same APK. Open the file and confirm installation in Android. |
+| Windows 10 or 11 x64 | [EXE 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore.exe) · [ZIP with instructions](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Windows-2.2.0.zip) | Extract the ZIP if needed and run `JirkaStore.exe`. |
+| Linux x64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-x64-2.2.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
+| Linux ARM64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-arm64-2.2.0.tar.gz) | Use the same command on ARM64. |
+| Mac with Apple silicon | [ARM64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-arm64-2.2.0.zip) | Unzip and open `Jirka Store.app`. |
+| Mac with Intel | [x64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-x64-2.2.0.zip) | Unzip and open `Jirka Store.app`. |
+| Android 9+ phone or tablet | [Signed APK 1.0.2](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.2/JirkaStore.apk) | Both devices use the same APK. Open the file and confirm installation in Android. |
 
 > Both Mac builds use ad hoc signatures. They lack Apple Developer ID signing and notarization, so macOS may block them. Windows x64 and Linux x64 under WSL were run during verification. The Linux ARM64 and Mac archives were checked without running those builds.
 
@@ -31,8 +31,8 @@ The desktop packages include the .NET runtime, an offline catalog and previews. 
 - **Windows** manages portable apps such as WorkFlow Media and CoolTakt. It checks the SHA-256 before activating a version. The old folder stays on disk. Files saved next to an EXE do not automatically move to the new version. The Immich Expander installer is saved for you to run separately.
 - **Linux and macOS** can save and verify Windows and Android packages for transfer. They do not run Windows installers. The downloads library can offer a newer file for a previous download.
 - **Home Assistant** handles its own installations and updates. [Add the repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons) once, open the desired add-on and confirm in Home Assistant. [See the O-Leaf detail screen](docs/previews/oleaf.png). ESP32 web installers require a browser with Web Serial support.
-- **Desktop Store updates** appear when the default catalog lists a newer build for your platform. Download the matching release and replace the old copy manually. A running Store never overwrites itself.
-- **Android** checks for newer APKs, including its own, by comparing `versionCode`. It verifies the file hash, package name and version code, and checks the signing certificates against an installed copy when updating. Android asks for permission to install from this source and requires confirmation. If you grant permission in Settings, return and start the installation again.
+- **Desktop Store updates** from 2.2.0 on need one confirmation. The Store downloads the exact build for your platform, checks its size and SHA-256 against the stable GitHub release, then starts the new version before closing the original window. If startup fails, it attempts to restore the previous copy. Choose **Později** to defer and use **Aktualizace** to return to the offer. The installation folder must be writable. Upgrading from 2.1 or earlier requires one manual download.
+- **Android** offers Store updates automatically. It checks SHA-256, the package ID, a higher version code and the signing identity of the installed app. Android may require permission to install from this source, system confirmation and a tap on **Open** after installation. On 1.0.1, update from the Jirka Store card.
 
 ## How the live GitHub index works
 

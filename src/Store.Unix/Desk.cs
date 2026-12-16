@@ -73,8 +73,8 @@ internal sealed partial class StoreWindow
         foreach (var (key, label) in Categories) Link(key, label, key);
         if (library.Entries.Any(e => e.App.Kind == "draft")) Link("draft", "Připravujeme", "clock");
         At(sidebar, Scroll(nav));
-        Control version = !library.Custom && library.StoreUpdate is { } newer ? StoreNotice(newer, false)
-            : Row(9, Symbol("bag", 17, Subtle), Text("Jirka Store 2.1.0", 12, Subtle));
+        Control version = OfficialStore is { } newer ? StoreNotice(newer, false)
+            : Row(9, Symbol("bag", 17, Subtle), Text("Jirka Store " + UnixUpdate.Version, 12, Subtle));
         At(sidebar, Box(version, padding: new(narrow ? 12 : 20, 15)), 0, 1);
         var left = Box(sidebar, Fog, border: Line); left.BorderThickness = new(0, 0, 1, 0);
         At(grid, left, 0, 1);
@@ -145,7 +145,7 @@ internal sealed partial class StoreWindow
             }, hover: Glass, radius: 0);
             At(row, pick);
             if (!narrow) At(row, Row(7, Symbol(item.App.Category, 14, Subtle), Text(item.Platform, 11.5, Subtle)), 1);
-            bool pending = HasUpdate(item);
+            bool pending = IsStoreUpdate(item) || HasUpdate(item);
             var version = Text(item.Version.TrimStart('v'), 11.5, pending ? Violet : Subtle,
                 pending ? FontWeight.Bold : FontWeight.Normal);
             if (pending) ToolTip.SetTip(version, "K dispozici je nová verze");
@@ -174,7 +174,7 @@ internal sealed partial class StoreWindow
     Control Empty(bool dark)
     {
         string message = category == "downloads" && query.Length == 0 ? "Zatím jste nic nestáhli."
-            : category == "updates" && query.Length == 0 ? "Pro stažené soubory nejsou dostupné žádné aktualizace."
+            : category == "updates" && query.Length == 0 ? "Žádné dostupné aktualizace."
             : category == "favorites" && query.Length == 0 ? "Srdíčkem si připnete své první aplikace." : "Nenašli jsme žádnou aplikaci.";
         var stack = Stack(16, Symbol("search", 28, dark ? White : Subtle),
             Text(message, 14, dark ? White : Ink, FontWeight.SemiBold, true),

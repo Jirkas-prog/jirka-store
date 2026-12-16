@@ -153,6 +153,27 @@ internal sealed partial class StoreWindow
             var stored=new Library(oldRoot,true).Settings;
             Require(stored.Favorites.Contains("cooltakt") && stored.Zoom==105 && stored.Skin=="desk","Migration");
         }
+        var index=library.Entries.FindIndex(e=>e.App.Id=="jirka-store-windows");
+        var original=library.Entries[index];
+        var updated=original with {App=original.App with {Version="99.0.0"}};
+        library.Entries[index]=updated;
+        Require(library.StoreUpdate==updated && library.Filter("updates","").Contains(updated),"Store update offered");
+        Require(ActionText(updated)=="Aktualizovat","Store update action");
+        library.Entries[index]=updated with {App=updated.App with {SourceRepo="other"}};
+        Require(library.StoreUpdate==null,"Foreign Store update rejected");
+        library.Entries[index]=original;
+        using (var dialog=new UpdatePrompt(Icon!,"99.0.0"))
+        {
+            dialog.ShowInTaskbar=false;
+            dialog.StartPosition=FormStartPosition.Manual;
+            dialog.Location=new Point(-16000,-16000);
+            dialog.Show(this);
+            using var bitmap=new Bitmap(dialog.Width,dialog.Height);
+            dialog.DrawToBitmap(bitmap,new Rectangle(Point.Empty,dialog.Size));
+            bitmap.Save(Path.Combine(folder,"store-update.png"),ImageFormat.Png);
+            Require(dialog.CancelButton!=null && dialog.AcceptButton!=null,"Update decision");
+            dialog.Close();
+        }
         File.WriteAllText(Path.Combine(folder,"checks.txt"),n.ToString());
     }
 }

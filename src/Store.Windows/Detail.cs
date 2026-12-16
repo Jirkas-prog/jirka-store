@@ -6,8 +6,9 @@ namespace Jirka.Store.Desktop;
 internal sealed partial class StoreWindow
 {
     static int InfoWidth(int w) => Math.Clamp((int)(w*.39),330,430);
-    static string Guide(Entry e) => e.App.Kind switch
+    string Guide(Entry e) => e.App.Kind switch
     {
+        _ when e==library.StoreUpdate => "Po potvrzení se stáhne ověřené vydání. Store se sám aktualizuje a znovu otevře. Nastavení i knihovna zůstanou zachované.",
         "ha-addon" => "Při prvním použití přidejte repozitář a potvrďte ho ve své domácnosti. Pak otevřete doplněk a dokončete instalaci v Home Assistantu.",
         "apk" => "Přeneste stažený soubor APK do telefonu. Instalaci potvrďte až na zařízení s Androidem.",
         "esp-web" => "Použijte prohlížeč s podporou Web Serial. Volbu zařízení a zápis firmwaru potvrdíte v prohlížeči.",
@@ -67,7 +68,7 @@ internal sealed partial class StoreWindow
         ty+=32;
         Label(Guide(e),new(dx,ty,dw,guideH),14,Muted,wrap:true);
         ty+=guideH+12;
-        Button("primary",e.Status,new(dx,ty,dw,41),()=>Primary(e),true,enabled:!Busy&&a.Kind!="draft");
+        Button("primary",ActionText(e),new(dx,ty,dw,41),()=>Primary(e),true,enabled:!Busy&&a.Kind!="draft");
         ty+=49;
         if(a.Kind=="ha-addon")
         {

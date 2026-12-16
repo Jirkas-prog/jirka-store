@@ -48,7 +48,7 @@ internal sealed partial class StoreWindow
         top.Margin = new(30, low ? 6 : 12, 30, 2);
         At(top, Click(Row(9, Symbol("bag", 26, White), Text("Jirka Store", 20, White, FontWeight.Bold)),
             "Jirka Store", () => SelectCategory("all"), hover: Glass, padding: new(9, 6)));
-        if (!library.Custom && library.StoreUpdate is { } newer) At(top, StoreNotice(newer, true), 1);
+        if (OfficialStore is { } newer) At(top, StoreNotice(newer, true), 1);
         Button Tool(string icon, string label, string tab) =>
             Click(Row(9, Symbol(icon, 18, White), Text(label, 14, White, FontWeight.SemiBold)), label,
                 () => SelectCategory(tab), category == tab ? Glass : Clear, Glass, 12, new(12, 8));
@@ -190,7 +190,7 @@ internal sealed partial class StoreWindow
             picture.Width = picture.Height = size; picture.HorizontalAlignment = H.Center;
             picture.BoxShadow = BoxShadows.Parse("0 6 13 0 #40101448");
             var name = Text(item.App.Name, narrow || low ? 12 : 13.5, White, FontWeight.Bold);
-            var subtitle = Text(HasUpdate(item) ? "Nová verze " + item.Version : item.Platform, low ? 10 : 11.5, Faint, FontWeight.Medium);
+            var subtitle = Text(IsStoreUpdate(item) || HasUpdate(item) ? "Nová verze " + item.Version : item.Platform, low ? 10 : 11.5, Faint, FontWeight.Medium);
             name.TextAlignment = subtitle.TextAlignment = TextAlignment.Center;
             name.Margin = new(0, low ? 2 : 7, 0, 0);
             var stack = Stack(low ? 2 : 4, picture, name, subtitle);
