@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Xml;
 using System.Xml.Linq;
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
@@ -39,27 +40,27 @@ internal sealed partial class UnixUpdate : IDisposable
     public static string Version => typeof(UnixUpdate).Assembly.GetName().Version!.ToString(3);
 
     public static UnixUpdate Open() => new(Environment.ProcessPath ??
-        throw new IOException("Nelze zjistit umístění běžící aplikace."));
+        throw new IOException(T("Nelze zjistit umístění běžící aplikace.", "Could not locate the running app.")));
 
     UnixUpdate(string executable)
     {
         if (OperatingSystem.IsWindows() || (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()))
-            throw new PlatformNotSupportedException("Aktualizace této platformy není podporována.");
+            throw new PlatformNotSupportedException(T("Aktualizace této platformy není podporována.", "Updates are not supported on this platform."));
         this.executable = executable;
         if (Path.GetFileName(executable) != Name || !File.Exists(executable) || File.GetAttributes(executable).HasFlag(FileAttributes.ReparsePoint))
-            throw new IOException("Aplikace nebyla spuštěna z přenosné distribuce.");
+            throw new IOException(T("Aplikace nebyla spuštěna z přenosné distribuce.", "Start the app from the portable distribution to update it."));
         installed = executable;
         if (OperatingSystem.IsMacOS())
         {
             var suffix = "/" + BundleName + "/" + MacBinary;
             if (!executable.EndsWith(suffix, StringComparison.Ordinal) || executable.Contains("/AppTranslocation/", StringComparison.Ordinal))
-                throw new IOException("Přesuňte původní Jirka Store.app do zapisovatelné složky aplikací a spusťte ji odtud.");
+                throw new IOException(T("Přesuňte původní Jirka Store.app do zapisovatelné složky aplikací a spusťte ji odtud.", "Move the original Jirka Store.app to an Applications folder you can write to and launch it there."));
             installed = executable[..^(MacBinary.Length + 1)];
             CheckMacLayout(installed, Version);
         }
         var parent = Path.GetDirectoryName(installed)!;
         if (File.GetAttributes(parent).HasFlag(FileAttributes.ReparsePoint))
-            throw new IOException("Aktualizaci nelze provést přes symbolický odkaz.");
+            throw new IOException(T("Aktualizaci nelze provést přes symbolický odkaz.", "Cannot update through a symbolic link."));
         work = Path.Combine(parent, ".jirka-store-" + Guid.NewGuid().ToString("N"));
         candidate = Path.Combine(work, Path.GetFileName(installed));
         DownloadDirectory = Path.Combine(work, "release");
@@ -87,7 +88,7 @@ internal sealed partial class UnixUpdate : IDisposable
     {
         if (Path.GetDirectoryName(Path.GetFullPath(archive)) != DownloadDirectory ||
             File.GetAttributes(archive).HasFlag(FileAttributes.ReparsePoint))
-            throw new InvalidDataException("Stažený archiv neleží v dočasné složce aktualizace.");
+            throw new InvalidDataException(T("Stažený archiv neleží v dočasné složce aktualizace.", "The downloaded archive is outside the temporary update folder."));
         await using var file = File.OpenRead(archive);
         if (OperatingSystem.IsMacOS())
         {
@@ -105,7 +106,7 @@ internal sealed partial class UnixUpdate : IDisposable
 
     static async Task CopyEntry(Stream input, string? path, bool program, long length, int limit, CancellationToken token)
     {
-        if (length <= 0 || length > limit) throw new InvalidDataException("Neplatná velikost souboru v aktualizaci.");
+        if (length <= 0 || length > limit) throw new InvalidDataException(T("Neplatná velikost souboru v aktualizaci.", "The update contains a file with an invalid size."));
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = program ? ProgramMode : DataMode;
         await using Stream output = path == null ? Stream.Null : new FileStream(path, options);
@@ -115,10 +116,10 @@ internal sealed partial class UnixUpdate : IDisposable
         while ((n = await input.ReadAsync(buffer, token)) > 0)
         {
             total += n;
-            if (total > length) throw new InvalidDataException("Obsah souboru překročil uvedenou velikost.");
+            if (total > length) throw new InvalidDataException(T("Obsah souboru překročil uvedenou velikost.", "A file exceeded its declared size."));
             await output.WriteAsync(buffer.AsMemory(0, n), token);
         }
-        if (total != length) throw new InvalidDataException("Neúplný soubor v aktualizaci.");
+        if (total != length) throw new InvalidDataException(T("Neúplný soubor v aktualizaci.", "The update contains an incomplete file."));
     }
 
     static async Task UnpackLinux(Stream archive, string target, CancellationToken token)
@@ -131,11 +132,11 @@ internal sealed partial class UnixUpdate : IDisposable
             bool program = entry.Name == LinuxBinary;
             if (!remaining.Remove(entry.Name, out int limit) || entry.EntryType != TarEntryType.RegularFile ||
                 entry.Mode != (program ? ProgramMode : DataMode) || entry.DataStream == null)
-                throw new InvalidDataException("Neočekávaná položka v linuxové aktualizaci.");
+                throw new InvalidDataException(T("Neočekávaná položka v linuxové aktualizaci.", "Unexpected entry in the Linux update."));
             // The executable is self-contained. Leave desktop integration and local customizations intact.
             await CopyEntry(entry.DataStream, program ? target : null, program, entry.Length, limit, token);
         }
-        if (remaining.Count != 0) throw new InvalidDataException("V aktualizaci chybí část distribuce.");
+        if (remaining.Count != 0) throw new InvalidDataException(T("V aktualizaci chybí část distribuce.", "The update is missing part of the distribution."));
     }
 
     static async Task UnpackMac(Stream archive, string target, CancellationToken token)
@@ -143,16 +144,16 @@ internal sealed partial class UnixUpdate : IDisposable
         using var zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen: true);
         const string prefix = BundleName + "/";
         var remaining = new Dictionary<string, int>(MacFiles);
-        if (zip.Entries.Count != remaining.Count) throw new InvalidDataException("Nesprávný počet souborů aplikace.");
+        if (zip.Entries.Count != remaining.Count) throw new InvalidDataException(T("Nesprávný počet souborů aplikace.", "The app contains an unexpected number of files."));
         foreach (var entry in zip.Entries)
         {
             if (!entry.FullName.StartsWith(prefix, StringComparison.Ordinal) ||
                 !remaining.Remove(entry.FullName[prefix.Length..], out int limit))
-                throw new InvalidDataException("Neočekávaná položka v aktualizaci macOS.");
+                throw new InvalidDataException(T("Neočekávaná položka v aktualizaci macOS.", "Unexpected entry in the macOS update."));
             var name = entry.FullName[prefix.Length..];
             bool program = name == MacBinary;
             if (((uint)entry.ExternalAttributes >> 16) != (0x8000u | (uint)(program ? ProgramMode : DataMode)))
-                throw new InvalidDataException("Nepovolený typ souboru v aplikaci macOS.");
+                throw new InvalidDataException(T("Nepovolený typ souboru v aplikaci macOS.", "The macOS app contains an unsupported file type."));
             var path = Path.Combine(target, name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await using var input = entry.Open();
@@ -167,20 +168,20 @@ internal sealed partial class UnixUpdate : IDisposable
         void Walk(string directory)
         {
             if (File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidDataException("Odkaz uvnitř balíčku macOS není povolen.");
+                throw new InvalidDataException(T("Odkaz uvnitř balíčku macOS není povolen.", "Links inside the macOS app bundle are not allowed."));
             foreach (var path in Directory.EnumerateFileSystemEntries(directory))
             {
                 var relative = Path.GetRelativePath(bundle, path).Replace(Path.DirectorySeparatorChar, '/');
                 if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
-                    throw new InvalidDataException("Balíček macOS obsahuje odkaz.");
+                    throw new InvalidDataException(T("Balíček macOS obsahuje odkaz.", "The macOS app bundle contains a link."));
                 if (Directory.Exists(path) && MacFiles.Keys.Any(name => name.StartsWith(relative + "/", StringComparison.Ordinal)))
                     Walk(path);
                 else if (!File.Exists(path) || !expected.Remove(relative))
-                    throw new InvalidDataException("Balíček macOS obsahuje další soubory. Použijte ruční aktualizaci.");
+                    throw new InvalidDataException(T("Balíček macOS obsahuje další soubory. Použijte ruční aktualizaci.", "The macOS app bundle contains extra files. Update the app manually."));
             }
         }
         Walk(bundle);
-        if (expected.Count != 0) throw new InvalidDataException("Balíček aplikace je neúplný.");
+        if (expected.Count != 0) throw new InvalidDataException(T("Balíček aplikace je neúplný.", "The app bundle is incomplete."));
         using var xml = XmlReader.Create(Path.Combine(bundle, MacPlist), new XmlReaderSettings
             { XmlResolver = null, DtdProcessing = DtdProcessing.Ignore, MaxCharactersInDocument = 65536 });
         var values = XDocument.Load(xml).Root?.Element("dict")?.Elements().ToArray() ?? [];
@@ -188,25 +189,25 @@ internal sealed partial class UnixUpdate : IDisposable
         for (int i = 0; i + 1 < values.Length; i += 2)
         {
             if (values[i].Name != "key" || !fields.TryAdd(values[i].Value, values[i + 1].Value))
-                throw new InvalidDataException("Neplatné údaje macOS.");
+                throw new InvalidDataException(T("Neplatné údaje macOS.", "The macOS app metadata is invalid."));
         }
         if (values.Length % 2 != 0 || fields.GetValueOrDefault("CFBundleIdentifier") != "cz.jirkas.store" ||
             fields.GetValueOrDefault("CFBundleExecutable") != Name || fields.GetValueOrDefault("CFBundlePackageType") != "APPL" ||
             fields.GetValueOrDefault("CFBundleVersion") != expectedVersion ||
             fields.GetValueOrDefault("CFBundleShortVersionString") != expectedVersion)
-            throw new InvalidDataException("Identita nebo verze aplikace macOS neodpovídá aktualizaci.");
+            throw new InvalidDataException(T("Identita nebo verze aplikace macOS neodpovídá aktualizaci.", "The macOS app identity or version does not match the update."));
     }
 
     static async Task CheckSignature(string bundle, CancellationToken token)
     {
         var info = new ProcessStartInfo("/usr/bin/codesign") { UseShellExecute = false };
         info.ArgumentList.Add("--verify"); info.ArgumentList.Add("--strict"); info.ArgumentList.Add(bundle);
-        using var check = Process.Start(info) ?? throw new IOException("Nelze spustit kontrolu podpisu.");
+        using var check = Process.Start(info) ?? throw new IOException(T("Nelze spustit kontrolu podpisu.", "Could not start signature verification."));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         try { await check.WaitForExitAsync(timeout.Token); }
         catch { if (!check.HasExited) check.Kill(); throw; }
-        if (check.ExitCode != 0) throw new InvalidDataException("macOS nepotvrdil podpis aplikace.");
+        if (check.ExitCode != 0) throw new InvalidDataException(T("macOS nepotvrdil podpis aplikace.", "macOS could not verify the app signature."));
     }
 
     static void CheckBinary(string path, bool mac)
@@ -222,7 +223,7 @@ internal sealed partial class UnixUpdate : IDisposable
             : header[..6].SequenceEqual("\u007fELF\u0002\u0001"u8) &&
               BinaryPrimitives.ReadUInt16LittleEndian(header[18..]) == (arm ? 183 : 62);
         if (!valid || RuntimeInformation.ProcessArchitecture is not (Architecture.X64 or Architecture.Arm64))
-            throw new InvalidDataException("Aktualizace neodpovídá systému nebo procesoru.");
+            throw new InvalidDataException(T("Aktualizace neodpovídá systému nebo procesoru.", "The update does not match this operating system or processor."));
     }
 
     [DllImport("libc", EntryPoint = "renameat2", SetLastError = true)]
@@ -236,7 +237,7 @@ internal sealed partial class UnixUpdate : IDisposable
         // RENAME_EXCHANGE (Linux) and RENAME_SWAP (macOS) both use flag 2.
         int result = OperatingSystem.IsMacOS() ? ExchangeMac(installed, candidate, 2)
             : ExchangeLinux(-100, installed, -100, candidate, 2);
-        if (result != 0) throw new IOException("Systém nedovolil bezpečnou výměnu aplikace.",
+        if (result != 0) throw new IOException(T("Systém nedovolil bezpečnou výměnu aplikace.", "The system prevented a safe replacement of the app."),
             new Win32Exception(Marshal.GetLastPInvokeError()));
     }
 
@@ -254,11 +255,11 @@ internal sealed partial class UnixUpdate : IDisposable
             try { Exchange(); }
             catch (Exception rollback)
             {
-                throw new IOException("Automatické obnovení se nezdařilo. Původní verze je uložená v " + candidate,
+                throw new IOException(T("Automatické obnovení se nezdařilo. Původní verze je uložená v ", "Automatic recovery failed. The original version is stored in ") + candidate,
                     new AggregateException(failure, rollback));
             }
             keepBackup = false;
-            throw new IOException("Nová verze se nespustila. Původní verze byla obnovena.", failure);
+            throw new IOException(T("Nová verze se nespustila. Původní verze byla obnovena.", "The new version did not start. The original version was restored."), failure);
         }
     }
 }

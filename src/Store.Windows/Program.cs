@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using WorkFlow;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store.Desktop;
 
 internal static class Program
@@ -33,12 +35,12 @@ internal sealed partial class StoreWindow : Form
 {
     readonly Library library;
     Options Prefs => library.Settings;
-    readonly SearchBox search = new() { BorderStyle = BorderStyle.None, AccessibleName = "Hledat aplikaci", MaxLength = 140 };
+    readonly SearchBox search = new() { BorderStyle = BorderStyle.None, AccessibleName = T("Hledat aplikaci", "Search for an app"), MaxLength = 140 };
     readonly VScrollBar scroll = new() { Visible = false, TabStop = false };
     readonly System.Windows.Forms.Timer pulse = new() { Interval = 100 };
     readonly System.Windows.Forms.Timer refresh = new() { Interval = 30 * 60 * 1000 };
     readonly bool testing;
-    string tab = "all", selected = "", status = "Načítám katalog…";
+    string tab = "all", selected = "", status = T("Načítám katalog…", "Loading catalog…");
     string? progress;
     CancellationTokenSource? operation;
     bool closing, zoomImage;
@@ -52,7 +54,8 @@ internal sealed partial class StoreWindow : Form
     {
         testing = test;
         library = data;
-        choosing = Prefs.Skin == "";
+        choosing = PickingLanguage || Prefs.Skin == "";
+        scroll.AccessibleName = T("Posunout obsah", "Scroll content");
         Style.Window(this, "Jirka Store");
         AutoScaleMode = AutoScaleMode.None;
         using var ico = Library.Resource("store.ico");
@@ -76,7 +79,7 @@ internal sealed partial class StoreWindow : Form
         };
         refresh.Tick += (_, _) => { if (!choosing && !Busy && !zoomImage) Reload(); };
         library.StartOffline();
-        status = library.LoadedSource == "embedded" ? "Přibalený katalog" : "Uložený katalog";
+        status = library.LoadedSource == "embedded" ? T("Přibalený katalog", "Bundled catalog") : T("Uložený katalog", "Saved catalog");
         UpdateResults();
         if (!test) Shown += (_, _) =>
         {
@@ -85,7 +88,7 @@ internal sealed partial class StoreWindow : Form
             {
                 Refresh();
                 if (!afterUpdate()) { Close(); return; }
-                Message("Jirka Store byl aktualizován na verzi "+WindowsUpdate.Version+".");
+                Message(T("Jirka Store byl aktualizován na verzi ", "Jirka Store has been updated to version ")+WindowsUpdate.Version+".");
             }
             if (!choosing) StartUpdates();
         };
@@ -153,7 +156,7 @@ internal sealed partial class StoreWindow : Form
     {
         if (choosing)
         {
-            if (Prefs.Skin != "") { choosing = false; UpdateResults(); ResetScroll(previousY); }
+            if (!PickingLanguage && Prefs.Skin != "") { choosing = false; UpdateResults(); ResetScroll(previousY); }
             return;
         }
         if (zoomImage) { zoomImage = false; Invalidate(); return; }
@@ -166,7 +169,7 @@ internal sealed partial class StoreWindow : Form
     void WriteSettings()
     {
         try { library.Save(); }
-        catch (Exception e) { Message("Nastavení se nepodařilo uložit. " + e.Message); }
+        catch (Exception e) { Message(T("Nastavení se nepodařilo uložit. ", "Could not save your settings. ") + e.Message); }
         UpdateResults();
     }
     void Favorite(Entry entry)
@@ -187,17 +190,17 @@ internal sealed partial class StoreWindow : Form
 
     async void Run(string label, Func<CancellationToken, Task<string>> job, bool transfer = false, Action? onSuccess = null)
     {
-        if (Busy) { Message("Nejprve dokončete nebo zrušte aktuální operaci."); return; }
+        if (Busy) { Message(T("Nejprve dokončete nebo zrušte aktuální operaci.", "Finish or cancel the current operation first.")); return; }
         using var cts = new CancellationTokenSource();
         operation = cts; Message(label); pulse.Start();
         bool success=false;
         try { Message(await job(cts.Token)); success=true; }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
-        { Message("Operace zrušena. Dokončené instalace zůstaly zachované."); }
+        { Message(T("Operace zrušena. Dokončené instalace zůstaly zachované.", "Operation canceled. Completed installations have been kept.")); }
         catch (Exception ex)
         {
             if (transfer) Fail(ex);
-            else Message("Stávající katalog zůstal dostupný. " + (ex is OperationCanceledException ? "Vypršel časový limit." : ex.Message));
+            else Message(T("Stávající katalog zůstal dostupný. ", "Your existing catalog is still available. ") + (ex is OperationCanceledException ? T("Vypršel časový limit.", "The request timed out.") : ex.Message));
         }
         finally
         {
@@ -210,32 +213,36 @@ internal sealed partial class StoreWindow : Form
         if (success && !closing && !IsDisposed) onSuccess?.Invoke();
     }
     void Reload(string? source = null) =>
-        Run("Aktualizuji katalog…", ct => library.RefreshAsync(source ?? Prefs.Source, ct, source != null),
+        Run(T("Aktualizuji katalog…", "Refreshing catalog…"), ct => library.RefreshAsync(source ?? Prefs.Source, ct, source != null),
             onSuccess:OfferStoreUpdate);
 
-    bool Confirm(string message) => !testing && MessageBox.Show(this, message, "Jirka Store",
-        MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    bool Confirm(string message)
+    {
+        if (testing) return false;
+        using var dialog = new Confirmation(Icon!, message);
+        return dialog.ShowDialog(this) == DialogResult.Yes;
+    }
 
     void Install(params Entry[] entries)
     {
         if (Busy || entries.Length == 0) return;
         var list = string.Join(Environment.NewLine, entries.Select(e =>
-            $"{e.App.Name}   {e.Version}   ·   {(Uri.TryCreate(e.App.Url, UriKind.Absolute, out var u) ? u.Host : "z katalogu")}"));
-        string origin = library.Custom ? $"\n\nVlastní zdroj\n{library.LoadedSource}\nPokračujte jen u zdroje, kterému důvěřujete." : "";
-        if (!Confirm($"Nainstalovat do místní knihovny?\n\n{list}{origin}\n\nPřed aktivací se ověří SHA-256. Aplikace se sama nespustí.")) return;
+            $"{e.App.DisplayName}   {e.Version}   ·   {(Uri.TryCreate(e.App.Url, UriKind.Absolute, out var u) ? u.Host : T("z katalogu", "from the catalog"))}"));
+        string origin = library.Custom ? T($"\n\nVlastní zdroj\n{library.LoadedSource}\nPokračujte jen u zdroje, kterému důvěřujete.", $"\n\nCustom source\n{library.LoadedSource}\nContinue only if you trust this source.") : "";
+        if (!Confirm(T($"Nainstalovat do místní knihovny?\n\n{list}{origin}\n\nPřed aktivací se ověří SHA-256. Aplikace se sama nespustí.", $"Install in your local library?\n\n{list}{origin}\n\nThe SHA-256 checksum will be verified before activation. The app will not start automatically."))) return;
         var source = library.LoadedSource;
-        Run("Připravuji instalaci…", async ct =>
+        Run(T("Připravuji instalaci…", "Preparing installation…"), async ct =>
         {
             int done = 0;
             foreach (var e in entries)
             {
                 ct.ThrowIfCancellationRequested();
-                var prefix = $"{done+1}/{entries.Length}   {e.App.Name}   ·   ";
+                var prefix = $"{done+1}/{entries.Length}   {e.App.DisplayName}   ·   ";
                 void Progress(string s) => Interlocked.Exchange(ref progress, prefix + s);
                 await Task.Run(() => library.Installer.InstallAsync(e.App, source, Progress, ct), ct);
                 done++;
             }
-            return done == 1 ? entries[0].App.Name + " je připravena ke spuštění." : $"Aktualizováno aplikací: {done}.";
+            return done == 1 ? entries[0].App.DisplayName + T(" je připravena ke spuštění.", " is ready to launch.") : T($"Aktualizováno aplikací: {done}.", $"Apps updated: {done}.");
         }, true);
     }
     void Download(Entry entry)
@@ -244,14 +251,14 @@ internal sealed partial class StoreWindow : Form
         bool apk = entry.App.Kind == "apk";
         using var dialog = new SaveFileDialog
         {
-            Title = "Uložit ověřený balíček", FileName = apk ? entry.App.Id + ".apk" : entry.App.EntryPoint,
-            Filter = apk ? "Android (*.apk)|*.apk" : "Instalátor Windows (*.exe)|*.exe",
+            Title = T("Uložit ověřený balíček", "Save verified package"), FileName = apk ? entry.App.Id + ".apk" : entry.App.EntryPoint,
+            Filter = apk ? "Android (*.apk)|*.apk" : T("Instalátor Windows (*.exe)|*.exe", "Windows installer (*.exe)|*.exe"),
             AddExtension = true, OverwritePrompt = true
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var file = dialog.FileName;
         var source = library.LoadedSource;
-        Run("Stahuji balíček…", async ct =>
+        Run(T("Stahuji balíček…", "Downloading package…"), async ct =>
         {
             await Task.Run(async () =>
             {
@@ -264,14 +271,14 @@ internal sealed partial class StoreWindow : Form
                 }
                 finally { if (File.Exists(tmp)) File.Delete(tmp); }
             }, ct);
-            return $"Ověřeno a uloženo do {file}";
+            return T($"Ověřeno a uloženo do {file}", $"Verified and saved to {file}");
         }, true);
     }
 
     void Open(string url)
     {
         var address = CatalogIO.Https(url);
-        if (testing || (library.Custom && !Confirm($"Otevřít odkaz z vlastního katalogu?\n\n{address.AbsoluteUri}"))) return;
+        if (testing || (library.Custom && !Confirm(T($"Otevřít odkaz z vlastního katalogu?\n\n{address.AbsoluteUri}", $"Open this link from a custom catalog?\n\n{address.AbsoluteUri}")))) return;
         Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true });
     }
     void Folder(string? id = null)
@@ -282,7 +289,7 @@ internal sealed partial class StoreWindow : Form
     }
     void Launch(Entry e)
     {
-        var file = library.Installer.Executable(e.App.Id) ?? throw new IOException("Chybí instalace.");
+        var file = library.Installer.Executable(e.App.Id) ?? throw new IOException(T("Chybí instalace.", "The installed application is missing."));
         if (!testing) Process.Start(new ProcessStartInfo(file) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(file)! });
     }
     void Primary(Entry entry)
@@ -300,9 +307,16 @@ internal sealed partial class StoreWindow : Form
 
     void Configure()
     {
-        if (Busy) { Message("Nastavení bude dostupné po dokončení operace."); return; }
+        if (Busy) { Message(T("Nastavení bude dostupné po dokončení operace.", "Settings will be available when the current operation finishes.")); return; }
         using var form = new Preferences(Prefs, Icon!);
         if (form.ShowDialog(this) != DialogResult.OK) return;
+        ApplySettings(form);
+    }
+
+    void ApplySettings(Preferences form)
+    {
+        var language = form.InterfaceLanguage.SelectedIndex == 0 ? "en" : "cs";
+        if (language != Prefs.Language) SetUiLanguage(language);
         Prefs.Dark = form.Night.Checked;
         Prefs.ShowDrafts = form.Drafts.Checked;
         Prefs.Zoom = (int)form.Zoom.Value;

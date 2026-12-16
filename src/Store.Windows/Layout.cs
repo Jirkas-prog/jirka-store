@@ -1,6 +1,8 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store.Desktop;
 
 internal sealed partial class StoreWindow
@@ -33,19 +35,19 @@ internal sealed partial class StoreWindow
         Glyph(glyph,r,17,active||hot ? Accent : Muted);
     }
 
-    static readonly (string Key,string Name,string Icon)[] Tabs =
+    static (string Key,string Name,string Icon)[] Tabs =>
     [
-        ("all","Vše","\uECA5"), ("favorites","Oblíbené","\uEB51"),
-        ("installed","Knihovna","\uE8B7"), ("updates","Aktualizace","\uE895"),
+        ("all",T("Vše", "All"),"\uECA5"), ("favorites",T("Oblíbené", "Favorites"),"\uEB51"),
+        ("installed",T("Knihovna", "Library"),"\uE8B7"), ("updates",T("Aktualizace", "Updates"),"\uE895"),
         ("pc","Windows","\uE7F8"), ("linux","Linux","\uE756"), ("macos","macOS","\uE770"),
         ("homeassistant","Home Assistant","\uE80F"), ("android","Android","\uE8EA"),
-        ("esp32","ESP32","\uE950"), ("web","Web","\uE774"), ("other","Ostatní","\uE712"),
-        ("draft","Připravujeme","\uE823")
+        ("esp32","ESP32","\uE950"), ("web","Web","\uE774"), ("other",T("Ostatní", "Other"),"\uE712"),
+        ("draft",T("Připravujeme", "Coming soon"),"\uE823")
     ];
 
     void PlaceSearch(Rectangle bounds,Color bg,Color ink,int size=14)
     {
-        search.Hint = Prefs.Skin=="dock" ? "Hledat na ploše" : "Hledat v katalogu";
+        search.Hint = Prefs.Skin=="dock" ? T("Hledat na ploše", "Search the desktop") : T("Hledat v katalogu", "Search the catalog");
         search.HintColor = Prefs.Skin=="dock" ? C("F6F5FF") : Muted;
         search.BackColor=bg;
         search.ForeColor=ink;
@@ -87,7 +89,8 @@ internal sealed partial class StoreWindow
         g.ScaleTransform(scale,scale);
         targets.Clear();
         clipArea=new(0,0,width,height);
-        if(choosing) DrawChooser();
+        if(PickingLanguage) DrawLanguageChooser();
+        else if(choosing) DrawChooser();
         else if (Detail is { } entry)
         {
             if(zoomImage) DrawZoom(entry);
@@ -109,9 +112,9 @@ internal sealed partial class StoreWindow
         scroll.Visible=false;
         Box(clipArea,C("0E0E20"));
         Preview(e,new(28,66,width-56,height-98),true);
-        Label(e.App.Name,new(28,8,width-215,50),20,Color.White,true);
-        Button("closeZoom","Zavřít",new(width-148,12,120,38),Back);
-        Hotspot("unzoom","Zmenšit obrázek",new(0,60,width,height-60),Back);
+        Label(e.App.DisplayName,new(28,8,width-215,50),20,Color.White,true);
+        Button("closeZoom",T("Zavřít", "Close"),new(width-148,12,120,38),Back);
+        Hotspot("unzoom",T("Zmenšit obrázek", "Zoom out"),new(0,60,width,height-60),Back);
     }
 
     void DrawSheet(Entry entry)
@@ -123,10 +126,10 @@ internal sealed partial class StoreWindow
         var card=new Rectangle((width-w)/2,(height-h)/2,w,h);
         Shadow(card,24,16,6,4);
         Box(card,Page,24,Line);
-        Button("back","Zpět",new(card.X+22,card.Y+17,102,38),Back,glyph:"\uE72B");
+        Button("back",T("Zpět", "Back"),new(card.X+22,card.Y+17,102,38),Back,glyph:"\uE72B");
         DrawLogo(entry,new(card.X+146,card.Y+18,36,36));
-        Label(entry.App.Name,new(card.X+192,card.Y+13,w-280,44),20,Ink,true);
-        IconButton("closeDetail","Zavřít detail","\uE711",new(card.Right-59,card.Y+17,36,36),Back);
+        Label(entry.App.DisplayName,new(card.X+192,card.Y+13,w-280,44),20,Ink,true);
+        IconButton("closeDetail",T("Zavřít detail", "Close details"),"\uE711",new(card.Right-59,card.Y+17,36,36),Back);
         int top=card.Top+72;
         clipArea=new(card.X+10,top,w-20,h-126);
         int inner=w-58;
@@ -139,15 +142,14 @@ internal sealed partial class StoreWindow
         Rule(Line,card.X+24,card.Bottom-51,card.Right-24,card.Bottom-51);
         Dot(Busy||library.Custom?C("D79B35"):Accent,card.X+26,card.Bottom-29,7);
         Label(status,new(card.X+43,card.Bottom-48,w-195,42),13,Muted);
-        if(Busy) Button("cancel","Zrušit",new(card.Right-134,card.Bottom-43,108,32),()=>operation?.Cancel());
+        if(Busy) Button("cancel",T("Zrušit", "Cancel"),new(card.Right-134,card.Bottom-43,108,32),()=>operation?.Cancel());
     }
 
-    static string Plural(int n,string one,string few,string many) => n==1?one:n>=2&&n<=4?few:many;
     void Star(Entry e,int x,int y)
     {
         bool pinned=Prefs.Favorites.Contains(e.App.Id);
         var r=new Rectangle(x,y,34,33);
-        bool hot=Hotspot("star"+e.App.Id,(pinned?"Odebrat z oblíbených ":"Přidat do oblíbených ")+e.App.Name,r,()=>Favorite(e));
+        bool hot=Hotspot("star"+e.App.Id,(pinned?T("Odebrat z oblíbených ", "Remove from favorites · "):T("Přidat do oblíbených ", "Add to favorites · "))+e.App.DisplayName,r,()=>Favorite(e));
         if(hot)Box(r,Hot,7);
         Glyph(pinned?"\uEB52":"\uEB51",r,17,pinned?Accent:hot?Accent:Muted);
     }

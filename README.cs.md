@@ -2,29 +2,39 @@
 
 [English](README.md) · [Vybrat zařízení](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.cs.md) · [Všechna vydání](https://github.com/Jirkas-prog/jirka-store/releases) · [Katalog](catalog/desktop.json)
 
-V jednom katalogu najdete programy pro počítač, doplňky pro Home Assistant, aplikace pro Android i nástroje pro ESP32. Na počítači si můžete vybrat ze dvou vzhledů se společnou knihovnou. Mobilní obchod zobrazuje jen aplikace pro Android. Rozhraní je v češtině.
+Na počítači najdete v jednom katalogu programy pro Windows, Linux a macOS, doplňky pro Home Assistant, aplikace pro Android i nástroje pro ESP32. Na telefonu a tabletu se zobrazují jen aplikace pro Android.
+
+Při prvním spuštění vyberte **Čeština** nebo **English** a pak [vzhled obchodu](docs/previews/welcome.png). Po aktualizaci se obchod zeptá na jazyk, pokud ještě není uložený. Jazyk i vzhled můžete na všech zařízeních měnit v **Nastavení**. Oblíbené položky zůstanou uložené.
+
+## Na počítači
 
 | [Dok](docs/previews/windows.png) | [Pracovní stůl](docs/previews/desk.png) |
 | --- | --- |
 | [![Dok s filtry, ikonami aplikací a lištou oblíbených](docs/previews/windows.png)](docs/previews/windows.png) | [![Pracovní stůl se seznamem aplikací, kategoriemi a náhledem vpravo](docs/previews/desk.png)](docs/previews/desk.png) |
 | Srdíčkem připnete oblíbené aplikace na spodní lištu. Šipkami přepínáte stránky. Vlevo dole si vyberete jednu ze tří tapet. | Vyberte platformu v levém sloupci. Šipkami se posouvejte v seznamu a vpravo uvidíte podrobnosti. |
 
-[Vzhled si vyberete při prvním spuštění](docs/previews/welcome.png). Kdykoli ho můžete změnit v **Nastavení**. Oblíbené položky zůstanou uložené. **Ctrl+K** nebo **⌘K** otevře vyhledávání, **Esc** vás vrátí zpět a **F5** obnoví katalog. Hledat lze i bez diakritiky.
+**Ctrl+K** nebo **⌘K** otevře vyhledávání, **Esc** vás vrátí zpět a **F5** obnoví katalog. Hledat lze i bez diakritiky.
+
+## Na telefonu a tabletu
+
+Jirka Store 1.0.3 pro Android nabízí **Dok** s ikonami a **Pracovní stůl** se seznamem aplikací. Rozhraní běží v místním WebView. Stažení a ověření APK zajišťuje nativní část aplikace. V telefonu hledejte fialovou ikonu s bílou nákupní taškou.
+
+[![Jirka Store pro Android ve vzhledech Dok a Pracovní stůl](docs/previews/android-views.cs.jpg)](docs/previews/android-views.cs.jpg)
 
 ## Stažení a první spuštění
 
-Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro práci offline a obrázky. Před spuštěním zavřete starší verzi. Stažený soubor porovnejte s [kontrolními součty SHA-256 pro počítače](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/SHA256SUMS.txt).
+Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro práci offline a obrázky. Před spuštěním zavřete starší verzi. Stažený soubor porovnejte s [kontrolními součty SHA-256 pro počítače](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt).
 
 | Zařízení | Stažení | První spuštění |
 | --- | --- | --- |
-| Windows 10 nebo 11 x64 | [EXE 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore.exe) · [ZIP s návodem](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Windows-2.2.0.zip) | Pokud jste zvolili ZIP, rozbalte ho. Spusťte `JirkaStore.exe`. |
-| Linux x64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-x64-2.2.0.tar.gz) | Rozbalte archiv a z jeho složky spusťte `./bin/JirkaStore`. |
-| Linux ARM64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-arm64-2.2.0.tar.gz) | Použijte stejný příkaz jako pro x64. |
-| Mac s čipem Apple | [ARM64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-arm64-2.2.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
-| Mac s procesorem Intel | [x64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-x64-2.2.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
-| Telefon nebo tablet s Androidem 9 a novějším | [Podepsané APK 1.0.2](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.2/JirkaStore.apk) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
+| Windows 10 nebo 11 x64 | [EXE 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore.exe) · [ZIP s návodem](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Windows-2.3.0.zip) | Pokud jste zvolili ZIP, rozbalte ho. Spusťte `JirkaStore.exe`. |
+| Linux x64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-x64-2.3.0.tar.gz) | Rozbalte archiv a z jeho složky spusťte `./bin/JirkaStore`. |
+| Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Použijte stejný příkaz jako pro x64. |
+| Mac s čipem Apple | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
+| Mac s procesorem Intel | [x64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-x64-2.3.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
+| Telefon nebo tablet s Androidem 9 a novějším | [Podepsané APK 1.0.3](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/JirkaStore-Android-1.0.3.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/SHA256SUMS.txt) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
 
-> Obě sestavení pro Mac mají místní podpis ad hoc. Nemají podpis Apple Developer ID ani notarizaci, takže macOS může spuštění zablokovat. Aplikaci jsme spustili ve Windows x64 a v Linuxu x64 přes WSL. U Linuxu ARM64 a obou verzí pro Mac jsme zkontrolovali archivy bez spuštění aplikace.
+> Obě sestavení pro Mac mají místní podpis ad hoc. Nemají podpis Apple Developer ID ani notarizaci, takže macOS může spuštění zablokovat.
 
 ## Instalace a aktualizace
 
@@ -32,7 +42,7 @@ Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro prác
 - **Linux a macOS** umožňují stáhnout a ověřit balíčky Windows a Androidu pro přenos na jiné zařízení. Instalátory Windows se na těchto systémech nespouštějí. Knihovna může nabídnout novější verzi dříve staženého souboru.
 - **Home Assistant** spravuje instalace a aktualizace doplňků. Jednou [přidejte repozitář](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons), otevřete požadovaný doplněk a potvrďte instalaci v Home Assistantu. [Ukázka detailu O-Leaf](docs/previews/oleaf.png). Webový instalátor ESP32 vyžaduje prohlížeč s podporou Web Serial.
 - **Aktualizace samotného obchodu na počítači** od verze 2.2.0 vyžadují jedno potvrzení. Obchod stáhne balíček pro váš systém, porovná jeho velikost i SHA-256 s údaji o stabilním vydání na GitHubu, ověří start nové verze a ukončí původní okno. Pokud nová verze start nepotvrdí, obchod se pokusí obnovit původní kopii. Po volbě **Později** se k nabídce vrátíte v části **Aktualizace**. Pro výměnu potřebujete právo zápisu do složky aplikace. Při přechodu z verze 2.1 nebo starší stáhněte aktuální verzi jednou ručně.
-- **Android** nabídne vlastní aktualizaci automaticky. Při stažení APK kontroluje SHA-256, identifikátor aplikace, vyšší číslo sestavení a shodu podpisu s nainstalovanou verzí. Android může vyžadovat povolení instalací z tohoto zdroje, potvrzení instalace a následné klepnutí na **Otevřít**. Ve verzi 1.0.1 přejděte na kartu Jirka Store a zvolte aktualizaci.
+- **Android** od verze 1.0.2 sám nabízí aktualizaci obchodu. Stažené APK porovná se zveřejněným SHA-256. Pak ověří, že identifikátor a podpis odpovídají nainstalované aplikaci a číslo sestavení je vyšší. V systému může být potřeba povolit instalaci z tohoto zdroje, potvrdit instalaci a potom klepnout na **Otevřít**. Ve verzi 1.0.1 otevřete kartu Jirka Store a zvolte aktualizaci.
 
 ## Jak funguje živý katalog GitHubu
 
@@ -42,7 +52,7 @@ Obchod kontroluje katalog při spuštění a pak přibližně každých 30 minut
 
 ### Jak přidat aplikaci
 
-Jako vzor použijte [manifest obchodu](jirka-store.json), [WorkFlow Media](https://github.com/Jirkas-prog/workflow-media/blob/main/jirka-store.json), [doplňky pro Home Assistant](https://github.com/Jirkas-prog/home-assistant-addons/blob/main/jirka-store.json) nebo [Termux Zephyr](https://github.com/Jirkas-prog/termux-zephyr-android/blob/main/jirka-store.json). Pro položku s odkazem stačí následující struktura.
+Jako vzor použijte [manifest obchodu](jirka-store.json), [WorkFlow Media](https://github.com/Jirkas-prog/workflow-media/blob/main/jirka-store.json), [doplňky pro Home Assistant](https://github.com/Jirkas-prog/home-assistant-addons/blob/main/jirka-store.json) nebo [Termux Zephyr](https://github.com/Jirkas-prog/termux-zephyr-android/blob/main/jirka-store.json). Do povinných polí `name` a `description` patří český název a popis. Anglické znění přidejte do `nameEn` a `descriptionEn` ve stejné položce. Obě jazykové verze sdílejí jedno ID, verzi a odkazy.
 
 ```json
 {
@@ -51,10 +61,12 @@ Jako vzor použijte [manifest obchodu](jirka-store.json), [WorkFlow Media](https
     {
       "id": "freecad-fusion",
       "name": "FreeCAD Fusion",
+      "nameEn": "FreeCAD Fusion",
       "category": "pc",
       "version": "0.21.0",
       "kind": "link",
       "description": "Přidejte do FreeCADu pás karet, strom modelu a časovou osu. Doplněk vyžaduje samostatnou instalaci FreeCADu.",
+      "descriptionEn": "Add a ribbon, a model tree and a timeline to an existing FreeCAD installation.",
       "repository": "https://github.com/Jirkas-prog/freecad-fusion",
       "installUrl": "https://github.com/Jirkas-prog/freecad-fusion#readme",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-fusion/main/store/freecad-fusion/icon.png",

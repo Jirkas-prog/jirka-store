@@ -2,6 +2,7 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
@@ -72,7 +73,7 @@ internal sealed partial class StoreWindow
         {
             var target = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = update ? "Uložit novou verzi do samostatného souboru" : "Uložit ověřený soubor",
+                Title = update ? T("Uložit novou verzi do samostatného souboru", "Save the new version as a separate file") : T("Uložit ověřený soubor", "Save verified file"),
                 SuggestedFileName = app.Id + "-" + app.Version + ext, DefaultExtension = ext[1..],
                 ShowOverwritePrompt = true, FileTypeChoices = [new FilePickerFileType(item.Type) { Patterns = ["*" + ext] }]
             });
@@ -80,15 +81,15 @@ internal sealed partial class StoreWindow
             using var storageFile = target;
             task.Token.ThrowIfCancellationRequested();
             if (!CheckCurrent(item)) return;
-            var path = target.TryGetLocalPath() ?? throw new IOException("Zvolte místní složku pro uložení.");
+            var path = target.TryGetLocalPath() ?? throw new IOException(T("Zvolte místní složku pro uložení.", "Choose a local folder to save the file."));
             bool replace = File.Exists(path);
             if (replace && (update || DownloadIndex.Values.Any(d => d != null && string.Equals(d.Path, path,
                     OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase))))
-                throw new IOException("Zvolte nový název souboru. Původní balíček zůstane zachovaný.");
-            var label = Text("Připravuji stažení…", 14, Subtle);
-            var progress = Stack(16, label, new ProgressBar { IsIndeterminate = true },
-                ActionButton("Zrušit stažení", "close", task.Cancel));
-            Panel(app.Name, progress, 480, task.Cancel);
+                throw new IOException(T("Zvolte nový název souboru. Původní balíček zůstane zachovaný.", "Choose a new file name to keep the original package."));
+            var label = Text(T("Připravuji stažení…", "Preparing download…"), 14, Subtle);
+            var progress = Stack(16, label, Activity(T("Stahování souboru", "File download")),
+                ActionButton(T("Zrušit stažení", "Cancel download"), "close", task.Cancel));
+            Panel(app.DisplayName, progress, 480, task.Cancel);
             progressVisible = true;
             string latest = label.Text!;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -104,11 +105,11 @@ internal sealed partial class StoreWindow
             DownloadIndex[key] = new(app.Version, path);
             RenderPage();
             try { CatalogIO.WriteAtomic(IndexPath, DownloadIndex); }
-            catch (Exception) { Notify("Soubor je uložený a ověřený. Zápis do knihovny se nezdařil."); return; }
-            Notify("Soubor ověřen a uložen. " + Path.GetFileName(path));
+            catch (Exception) { Notify(T("Soubor je uložený a ověřený. Zápis do knihovny se nezdařil.", "The file was verified and saved, but could not be added to your library.")); return; }
+            Notify(T("Soubor ověřen a uložen. ", "File verified and saved. ") + Path.GetFileName(path));
         }
-        catch (OperationCanceledException) { Notify("Stažení bylo zrušeno."); }
-        catch (Exception ex) { Notify("Stažení se nezdařilo. " + ex.Message); }
+        catch (OperationCanceledException) { Notify(T("Stažení bylo zrušeno.", "Download canceled.")); }
+        catch (Exception ex) { Notify(T("Stažení se nezdařilo. ", "Download failed. ") + ex.Message); }
         finally
         {
             transfer = null;

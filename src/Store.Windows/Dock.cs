@@ -1,6 +1,8 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store.Desktop;
 
 internal sealed partial class StoreWindow
@@ -10,7 +12,7 @@ internal sealed partial class StoreWindow
     bool catalogOpen;
     int Pages => (results.Count + PageSize - 1) / PageSize;
     bool OnDock => !choosing && Detail==null && Prefs.Skin=="dock" && !catalogOpen;
-    static readonly string[] Tones = ["Soumrak", "Laguna", "Meruňka"];
+    static string[] Tones => [T("Soumrak", "Twilight"), T("Laguna", "Lagoon"), T("Meruňka", "Apricot")];
     readonly ToolTip dockTip = new() { InitialDelay=420, ReshowDelay=80, ShowAlways=true };
     Bitmap? wall, haze;
     int renderedTone = -1;
@@ -93,7 +95,7 @@ internal sealed partial class StoreWindow
         Wallpaper();
         int edge=(int)(width*.033), mid=height<710?28:35;
         var home=new Rectangle(edge-8,mid-20,175,40);
-        if(Hotspot("home","Jirka Store · domů",home,()=>{catalogOpen=false; Navigate("all");})) Box(home,White(23),18);
+        if(Hotspot("home",T("Jirka Store · domů", "Jirka Store · Home"),home,()=>{catalogOpen=false; Navigate("all");})) Box(home,White(23),18);
         int bx=edge,by=mid-13;
         using(var handle=new Pen(Color.White,2.4f)) g.DrawArc(handle,bx+5,by+1,13,16,180,180);
         Box(new(bx,by+8,23,17),Color.White,4);
@@ -101,13 +103,13 @@ internal sealed partial class StoreWindow
         Rule(C("7768CF"),bx+11,by+18,bx+16,by+14,2.5f);
         WhiteLabel("Jirka Store",new(bx+32,mid-20,132,40),21,StringAlignment.Near);
         int right=width-edge+8;
-        DockLink("settings","Nastavení","\uE713",new(right-38,mid-19,38,38),Configure,onlyIcon:true);
-        DockLink("skinDock","Změnit vzhled obchodu","\uE790",new(right-83,mid-19,38,38),ChooseSkin,onlyIcon:true);
-        DockLink("navfavorites","Oblíbené","\uEB51",new(right-200,mid-19,113,38),()=>Navigate("favorites"),tab=="favorites");
-        DockLink("navinstalled","Knihovna","\uE8B7",new(right-318,mid-19,114,38),()=>Navigate("installed"),tab=="installed");
+        DockLink("settings",T("Nastavení", "Settings"),"\uE713",new(right-38,mid-19,38,38),Configure,onlyIcon:true);
+        DockLink("skinDock",T("Změnit vzhled obchodu", "Change Store layout"),"\uE790",new(right-83,mid-19,38,38),ChooseSkin,onlyIcon:true);
+        DockLink("navfavorites",T("Oblíbené", "Favorites"),"\uEB51",new(right-200,mid-19,113,38),()=>Navigate("favorites"),tab=="favorites");
+        DockLink("navinstalled",T("Knihovna", "Library"),"\uE8B7",new(right-318,mid-19,114,38),()=>Navigate("installed"),tab=="installed");
         int updates=library.Entries.Count(e=>e.Update)+(library.StoreUpdate==null?0:1);
         if(updates>0||tab=="updates"||tab=="installed")
-            DockLink("navupdates","Aktualizace"+(updates==0?"":" · "+updates),"\uE895",new(right-466,mid-19,144,38),
+            DockLink("navupdates",T("Aktualizace", "Updates")+(updates==0?"":" · "+updates),"\uE895",new(right-466,mid-19,144,38),
                 ()=>Navigate("updates"),tab=="updates");
 
         int dockHeight=Math.Clamp((height-504)/3,54,74);
@@ -124,10 +126,10 @@ internal sealed partial class StoreWindow
         if(search.Focused) Box(Rectangle.Inflate(field,3,3),White(64),field.Height/2+3);
         Box(field,fieldFill,searchH/2,White(119));
         Glyph("\uE721",new(field.X+12,sy,40,searchH),18,Color.White);
-        Hotspot("search","Hledat na ploše",field,()=>search.Focus());
+        Hotspot("search",T("Hledat na ploše", "Search the desktop"),field,()=>search.Focus());
         PlaceSearch(new(field.X+56,sy,field.Width-159,searchH),fieldFill,Color.White,16);
-        if(search.Text.Length>0) DockLink("clear","Vymazat hledání","\uE711",new(field.Right-86,sy+searchH/2-17,34,34),()=>search.Clear(),onlyIcon:true);
-        DockLink("sort",Prefs.Alphabetical?"Obnovit výchozí řazení":"Seřadit podle názvu","\uE8CB",
+        if(search.Text.Length>0) DockLink("clear",T("Vymazat hledání", "Clear search"),"\uE711",new(field.Right-86,sy+searchH/2-17,34,34),()=>search.Clear(),onlyIcon:true);
+        DockLink("sort",Prefs.Alphabetical?T("Obnovit výchozí řazení", "Restore default order"):T("Seřadit podle názvu", "Sort by name"),"\uE8CB",
             new(field.Right-49,sy+searchH/2-18,36,36),()=>{Prefs.Alphabetical=!Prefs.Alphabetical;dockPage=0;ResetScroll();WriteSettings();},Prefs.Alphabetical,true);
 
         Glass(panel,Math.Min(40,panelH/10));
@@ -182,7 +184,7 @@ internal sealed partial class StoreWindow
     void DockItem(Entry e,Rectangle r)
     {
         string id=e.App.Id;
-        bool hot=Hotspot("card"+id,e.App.Name+" · "+e.Platform,r,()=>ShowEntry(e)) || hover=="star"+id;
+        bool hot=Hotspot("card"+id,e.App.DisplayName+" · "+e.Platform,r,()=>ShowEntry(e)) || hover=="star"+id;
         if(hot) Box(Rectangle.Inflate(r,-1,-1),White(32),18);
         int size=Math.Clamp(r.Height-66,52,82);
         if(hot) size+=3;
@@ -198,7 +200,7 @@ internal sealed partial class StoreWindow
         }
         int titleY=icon.Bottom+(r.Height<135?3:8);
         int font=r.Width>=152?14:13;
-        string title=e.App.Name;
+        string title=e.App.DisplayName;
         if(g.MeasureString(title,Face(font,"Segoe UI Semibold")).Width>r.Width-3) font=12;
         // Balance long titles over two lines, reserving room for the platform.
         int split = g.MeasureString(title,Face(font,"Segoe UI Semibold")).Width>r.Width-3
@@ -215,7 +217,7 @@ internal sealed partial class StoreWindow
         WhiteLabel(e.Platform,new(r.X,titleY+21,r.Width,18),11);
         bool liked=Prefs.Favorites.Contains(id);
         var star=new Rectangle(r.Right-32,r.Y+4,27,27);
-        bool over=Hotspot("star"+id,(liked?"Odebrat z oblíbených · ":"Přidat do oblíbených · ")+title,star,()=>Favorite(e));
+        bool over=Hotspot("star"+id,(liked?T("Odebrat z oblíbených · ", "Remove from favorites · "):T("Přidat do oblíbených · ", "Add to favorites · "))+title,star,()=>Favorite(e));
         if(over||liked||hot)
         {
             Box(star,Navy(over?160:99),14);
@@ -236,42 +238,42 @@ internal sealed partial class StoreWindow
         int y=panel.Bottom-41;
         int center=width/2;
         if(tab=="installed")
-            DockLink("folder","Složka aplikací","\uE8B7",new(panel.X+29,y,160,32),()=>Folder());
+            DockLink("folder",T("Složka aplikací", "Apps folder"),"\uE8B7",new(panel.X+29,y,160,32),()=>Folder());
         if(tab=="updates" && results.Any(e=>e.Update) && !Busy)
-            DockLink("updateAll","Aktualizovat vše","\uE895",new(panel.X+29,y,166,32),()=>Install(results.Where(e=>e.Update).ToArray()));
+            DockLink("updateAll",T("Aktualizovat vše", "Update all"),"\uE895",new(panel.X+29,y,166,32),()=>Install(results.Where(e=>e.Update).ToArray()));
         if(Pages<=1 || catalogOpen)
         {
             int n=results.Count;
             string section=tab is "favorites" or "installed" or "updates" or "draft"?Tabs.First(t=>t.Key==tab).Name+"   ·   ":"";
-            WhiteLabel(section+n+" "+Plural(n,"aplikace","aplikace","aplikací"),new(center-163,y,326,31),13);
+            WhiteLabel(section+n+" "+T(n >= 1 && n <= 4 ? "aplikace" : "aplikací", n == 1 ? "app" : "apps"),new(center-163,y,326,31),13);
             return;
         }
         int count=Math.Min(Pages,7), start=Math.Clamp(dockPage-count/2,0,Pages-count), x=center-count*10;
-        DockLink("prev","Předchozí strana","\uE76B",new(x-35,y,30,30),()=>Turn(-1),onlyIcon:true);
+        DockLink("prev",T("Předchozí strana", "Previous page"),"\uE76B",new(x-35,y,30,30),()=>Turn(-1),onlyIcon:true);
         for(int i=0;i<count;i++,x+=20)
         {
             int page=start+i;
-            bool over=Hotspot("page"+page,"Strana "+(page+1)+" z "+Pages,new(x,y,20,30),()=>{dockPage=page;Invalidate();});
+            bool over=Hotspot("page"+page,T("Strana ", "Page ")+(page+1)+T(" z ", " of ")+Pages,new(x,y,20,30),()=>{dockPage=page;Invalidate();});
             Dot(White(dockPage==page?255:over?200:105),x+6,y+11,8);
         }
-        DockLink("next","Další strana","\uE76C",new(x+5,y,30,30),()=>Turn(1),onlyIcon:true);
+        DockLink("next",T("Další strana", "Next page"),"\uE76C",new(x+5,y,30,30),()=>Turn(1),onlyIcon:true);
     }
 
     void DockEmpty(Rectangle r)
     {
-        string text=searchText!=""?"Hledání neodpovídá žádná aplikace.":tab switch
+        string text=searchText!=""?T("Hledání neodpovídá žádná aplikace.", "No apps match your search."):tab switch
         {
-            "favorites"=>"Oblíbené aplikace přidáte srdíčkem u ikony.",
-            "installed"=>"Tady se zobrazí programy nainstalované přes Store.",
-            "updates"=>"Pro vaše programy nejsou dostupné nové verze.",
-            _=>"V této kategorii zatím nejsou žádné aplikace."
+            "favorites"=>T("Oblíbené aplikace přidáte srdíčkem u ikony.", "Select the heart next to an app to add it to favorites."),
+            "installed"=>T("Tady se zobrazí programy nainstalované přes Store.", "Apps you install through the Store will appear here."),
+            "updates"=>T("Pro vaše programy nejsou dostupné nové verze.", "All your apps are up to date."),
+            _=>T("V této kategorii zatím nejsou žádné aplikace.", "There are no apps in this category yet.")
         };
         int cy=r.Y+r.Height/2;
         WhiteLabel(text,new(r.X,cy-43,r.Width,40),18);
         var back=new Rectangle(width/2-94,cy+9,188,38);
-        bool hot=Hotspot("reset","Zobrazit všechny",back,()=>Navigate("all"));
+        bool hot=Hotspot("reset",T("Zobrazit všechny", "Show all"),back,()=>Navigate("all"));
         Box(back,White(hot?255:224),19);
-        Label("Zobrazit všechny",back,14,C("292448"),true,StringAlignment.Center);
+        Label(T("Zobrazit všechny", "Show all"),back,14,C("292448"),true,StringAlignment.Center);
     }
 
     void DrawCatalogList(Rectangle area)
@@ -288,13 +290,13 @@ internal sealed partial class StoreWindow
             if(y>=area.Bottom) break;
             var e=results[i];
             var r=new Rectangle(area.X,y+2,area.Width-25,pitch-5);
-            bool hot=Hotspot("card"+e.App.Id,e.App.Name+" · detail",r,()=>ShowEntry(e));
+            bool hot=Hotspot("card"+e.App.Id,e.App.DisplayName+T(" · detail", " · details"),r,()=>ShowEntry(e));
             Box(r,hot?White(35):Navy(65),14);
             DrawLogo(e,new(r.X+14,r.Y+10,43,43));
-            WhiteLabel(e.App.Name,new(r.X+73,r.Y+4,r.Width-339,28),16,StringAlignment.Near);
+            WhiteLabel(e.App.DisplayName,new(r.X+73,r.Y+4,r.Width-339,28),16,StringAlignment.Near);
             WhiteLabel(e.Platform+"   ·   "+e.Type+"   "+e.Version,new(r.X+73,r.Y+31,r.Width-339,23),13,StringAlignment.Near);
             var star=new Rectangle(r.Right-224,r.Y+14,36,36);
-            if(Hotspot("star"+e.App.Id,"Oblíbené · "+e.App.Name,star,()=>Favorite(e)))Box(star,White(35),16);
+            if(Hotspot("star"+e.App.Id,T("Oblíbené · ", "Favorites · ")+e.App.DisplayName,star,()=>Favorite(e)))Box(star,White(35),16);
             Glyph(Prefs.Favorites.Contains(e.App.Id)?"\uEB52":"\uEB51",star,17,Color.White);
             Button("action"+e.App.Id,ActionText(e),new(r.Right-176,r.Y+12,162,39),()=>Primary(e),enabled:!Busy&&e.App.Kind!="draft");
         }
@@ -332,7 +334,7 @@ internal sealed partial class StoreWindow
         void Endcap(bool first)
         {
             var tile=new Rectangle(x,y+12,size,size);
-            bool over=Hotspot(first?"collection":"library",first?(fav?"Oblíbené":"Všechny aplikace"):"Moje knihovna",tile,
+            bool over=Hotspot(first?"collection":"library",first?(fav?T("Oblíbené", "Favorites"):T("Všechny aplikace", "All apps")):T("Moje knihovna", "My library"),tile,
                 ()=>{catalogOpen=false;Navigate(first?(fav?"favorites":"all"):"installed");});
             if(over)tile.Offset(0,-5);
             Shadow(tile,10,5,3,9);
@@ -355,7 +357,7 @@ internal sealed partial class StoreWindow
         foreach(var e in pins)
         {
             var tile=new Rectangle(x,y+12,size,size);
-            if(Hotspot("pin"+e.App.Id,e.App.Name+" · "+e.Platform,tile,()=>ShowEntry(e)))
+            if(Hotspot("pin"+e.App.Id,e.App.DisplayName+" · "+e.Platform,tile,()=>ShowEntry(e)))
             { tile.Inflate(3,3); tile.Offset(0,-7); }
             Shadow(tile,10,5,3,9);
             DrawLogo(e,tile);
@@ -363,9 +365,9 @@ internal sealed partial class StoreWindow
         }
         Separator(); Endcap(false);
         var allButton=new Rectangle(width-edge-150,mid-20,155,40);
-        if(Hotspot("list",catalogOpen?"Zpět na plochu":"Celý katalog",allButton,()=>{
+        if(Hotspot("list",catalogOpen?T("Zpět na plochu", "Back to desktop"):T("Celý katalog", "Full catalog"),allButton,()=>{
             catalogOpen=!catalogOpen;Navigate("all");}))Box(allButton,White(30),18);
-        WhiteLabel(catalogOpen?"Zpět na plochu":"Celý katalog",new(allButton.X,mid-19,121,38),14,StringAlignment.Far);
+        WhiteLabel(catalogOpen?T("Zpět na plochu", "Back to desktop"):T("Celý katalog", "Full catalog"),new(allButton.X,mid-19,121,38),14,StringAlignment.Far);
         Glyph(catalogOpen?"\uE72B":"\uE8A7",new(allButton.Right-32,mid-16,32,32),15,Color.White);
         DrawDockStatus(edge);
     }
@@ -376,11 +378,11 @@ internal sealed partial class StoreWindow
         int max=Math.Min(455,width-2*edge-658);
         int x=edge+190;
         int y=height<710?12:19;
-        bool hot=Hotspot(Busy?"cancel":"refresh",Busy?"Zrušit · "+status:"Obnovit katalog (F5) · "+status,
+        bool hot=Hotspot(Busy?"cancel":"refresh",Busy?T("Zrušit · ", "Cancel · ")+status:T("Obnovit katalog (F5) · ", "Refresh catalog (F5) · ")+status,
             new(x,y,max,32),()=>{if(Busy)operation?.Cancel();else Reload();});
         if(hot||Busy) Box(new(x,y,max,32),Navy(72),16);
         Glyph(Busy?"\uE711":"\uE72C",new(x+2,y,32,32),14,Color.White);
-        if(Busy || library.Custom || status is not ("Uložený katalog" or "Přibalený katalog") || hot)
+        if(Busy || library.Custom || status != T("Uložený katalog", "Saved catalog") && status != T("Přibalený katalog", "Bundled catalog") || hot)
             WhiteLabel(status,new(x+34,y,max-39,32),12,StringAlignment.Near);
     }
 }

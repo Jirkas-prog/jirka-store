@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store;
 
@@ -10,6 +13,12 @@ public sealed record StoreApp
     public string Name { get; init; } = "";
     public string Category { get; init; } = "";
     public string Description { get; init; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NameEn { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DescriptionEn { get; init; }
+    [JsonIgnore] public string DisplayName => StoreText.Display(Name, NameEn);
+    [JsonIgnore] public string DisplayDescription => StoreText.Display(Description, DescriptionEn);
     public string Version { get; init; } = "0.0.0";
     public string Kind { get; init; } = "draft";
     public string Url { get; init; } = "";
@@ -45,35 +54,36 @@ public static class CatalogIO
     {
         "pc" => "PC · Windows", "linux" => "Linux", "macos" => "macOS",
         "esp32" => "ESP32", "homeassistant" => "Home Assistant OS",
-        "android" => "Android", "web" => "Web", _ => "Ostatní"
+        "android" => "Android", "web" => "Web", _ => T("Ostatní", "Other")
     };
 
     public static bool IsNewer(string offered, string installed) => ParseVersion(offered) > ParseVersion(installed);
     public static Version ParseVersion(string value)
     {
         if (!Regex.IsMatch(value ?? "", @"^\d+\.\d+\.\d+(\.\d+)?$") || !Version.TryParse(value, out var v))
-            throw new InvalidDataException("Verze musí mít formát 1.2.3 nebo 1.2.3.4.");
+            throw new InvalidDataException(T("Verze musí mít formát 1.2.3 nebo 1.2.3.4.", "Use a version in the format 1.2.3 or 1.2.3.4."));
         return new Version(v.Major, v.Minor, v.Build, Math.Max(v.Revision, 0));
     }
 
     public static Uri Https(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.UserInfo.Length > 0)
-            throw new InvalidDataException("Je vyžadována HTTPS adresa bez přihlašovacích údajů.");
+            throw new InvalidDataException(T("Je vyžadována HTTPS adresa bez přihlašovacích údajů.", "Use an HTTPS address without embedded credentials."));
         return uri;
     }
 
     public static void Validate(Catalog catalog)
     {
         if (catalog.SchemaVersion != 1 || catalog.Apps == null || catalog.Apps.Count > 5000)
-            throw new InvalidDataException("Nepodporovaný nebo příliš velký katalog.");
+            throw new InvalidDataException(T("Nepodporovaný nebo příliš velký katalog.", "This catalog is unsupported or too large."));
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var app in catalog.Apps)
         {
             if (app == null || app.Id == null || !Regex.IsMatch(app.Id, "^[a-z][a-z0-9-]{0,63}$") || !ids.Add(app.Id))
-                throw new InvalidDataException("Neplatné nebo duplicitní ID aplikace.");
-            if (string.IsNullOrWhiteSpace(app.Name) || app.Name.Length > 120 || !Categories.Contains(app.Category) || app.Description == null)
-                throw new InvalidDataException($"Neplatný název nebo kategorie: {app.Id}");
+                throw new InvalidDataException(T("Neplatné nebo duplicitní ID aplikace.", "The app ID is invalid or duplicated."));
+            if (string.IsNullOrWhiteSpace(app.Name) || app.Name.Length > 120 || app.NameEn?.Length > 120 ||
+                app.DescriptionEn?.Length > 3000 || !Categories.Contains(app.Category) || app.Description == null)
+                throw new InvalidDataException(T($"Neplatný název nebo kategorie: {app.Id}", $"Invalid app name or category for {app.Id}."));
             ParseVersion(app.Version);
             if (!string.IsNullOrEmpty(app.Repository)) Https(app.Repository);
             switch (app.Kind)
@@ -83,25 +93,25 @@ public static class CatalogIO
                     if (app.Category != "pc" || string.IsNullOrWhiteSpace(app.EntryPoint) ||
                         !app.EntryPoint.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
                         (app.Kind == "portable-exe" && app.EntryPoint.Contains('/')))
-                        throw new InvalidDataException("PC balíček musí mít EXE vstupní bod.");
+                        throw new InvalidDataException(T("PC balíček musí mít EXE vstupní bod.", "A Windows package must specify an EXE entry point."));
                     SafeRelative(app.EntryPoint);
                     goto case "apk";
                 case "apk":
                     if (string.IsNullOrWhiteSpace(app.Url) || !Regex.IsMatch(app.Sha256 ?? "", "^[a-fA-F0-9]{64}$"))
-                        throw new InvalidDataException($"Chybí balíček nebo SHA-256: {app.Id}");
+                        throw new InvalidDataException(T($"Chybí balíček nebo SHA-256: {app.Id}", $"Missing package or SHA-256 for {app.Id}."));
                     if (Uri.TryCreate(app.Url, UriKind.Absolute, out _)) Https(app.Url); else SafeRelative(app.Url);
                     if (app.Kind == "apk" && (app.Category != "android" || app.VersionCode < 1 || !Regex.IsMatch(app.PackageName ?? "", @"^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$")))
-                        throw new InvalidDataException("APK musí mít packageName a kladný versionCode.");
+                        throw new InvalidDataException(T("APK musí mít packageName a kladný versionCode.", "An APK requires a packageName and a positive versionCode."));
                     break;
                 case "esp-web":
-                    if (app.Category != "esp32") throw new InvalidDataException("ESP instalátor patří do ESP32.");
+                    if (app.Category != "esp32") throw new InvalidDataException(T("ESP instalátor patří do ESP32.", "The ESP installer belongs in the ESP32 category."));
                     Https(app.InstallUrl); break;
                 case "ha-addon":
-                    if (app.Category != "homeassistant") throw new InvalidDataException("HA aplikace patří do Home Assistant OS.");
+                    if (app.Category != "homeassistant") throw new InvalidDataException(T("HA aplikace patří do Home Assistant OS.", "Home Assistant apps belong in the Home Assistant OS category."));
                     Https(app.Repository); break;
                 case "link": Https(app.InstallUrl); break;
                 case "draft": break;
-                default: throw new InvalidDataException($"Neznámý typ balíčku: {app.Kind}");
+                default: throw new InvalidDataException(T($"Neznámý typ balíčku: {app.Kind}", $"Unknown package type {app.Kind}."));
             }
         }
     }
@@ -109,12 +119,12 @@ public static class CatalogIO
     public static string SafeRelative(string relative)
     {
         if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative) || relative.Contains('\\'))
-            throw new InvalidDataException("Neplatná relativní cesta.");
+            throw new InvalidDataException(T("Neplatná relativní cesta.", "Invalid relative path."));
         foreach (var part in relative.Split('/'))
         {
             if (part.Length == 0 || part is "." or ".." || part.EndsWith('.') || part.EndsWith(' ') ||
                 part.Any(c => c < 32 || "<>:\"|?*".Contains(c)) || Regex.IsMatch(part, @"^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(\.|$)", RegexOptions.IgnoreCase))
-                throw new InvalidDataException("Nebezpečná cesta v balíčku.");
+                throw new InvalidDataException(T("Nebezpečná cesta v balíčku.", "The package contains an unsafe path."));
         }
         return relative;
     }
@@ -124,7 +134,7 @@ public static class CatalogIO
         SafeRelative(relative);
         var full = Path.GetFullPath(Path.Combine(root, relative));
         if (!full.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Cesta opouští instalační složku.");
+            throw new InvalidDataException(T("Cesta opouští instalační složku.", "This path points outside the installation folder."));
         return full;
     }
 
@@ -134,19 +144,19 @@ public static class CatalogIO
         {
             Https(uri.AbsoluteUri);
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.UserAgent.ParseAdd("JirkaStore/2.1");
+            request.Headers.UserAgent.ParseAdd("JirkaStore/2.3");
             var response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             if ((int)response.StatusCode is >= 300 and < 400)
             {
                 var location = response.Headers.Location;
                 response.Dispose();
-                if (location == null) throw new HttpRequestException("Přesměrování bez adresy.");
+                if (location == null) throw new HttpRequestException(T("Přesměrování bez adresy.", "The redirect has no destination."));
                 uri = new Uri(uri, location); continue;
             }
-            if (!response.IsSuccessStatusCode) { var code = response.StatusCode; response.Dispose(); throw new HttpRequestException($"Server vrátil HTTP {(int)code}.",null,code); }
+            if (!response.IsSuccessStatusCode) { var code = response.StatusCode; response.Dispose(); throw new HttpRequestException(T($"Server vrátil HTTP {(int)code}.", $"The server returned HTTP {(int)code}."),null,code); }
             return response;
         }
-        throw new HttpRequestException("Příliš mnoho přesměrování.");
+        throw new HttpRequestException(T("Příliš mnoho přesměrování.", "Too many redirects."));
     }
 
     static string LocalPath(string source) =>
@@ -175,17 +185,17 @@ public static class CatalogIO
             catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
             {
                 // Clients fall back to their cache on network errors but not on user cancellation.
-                throw new HttpRequestException("Časový limit pro načtení katalogu vypršel.", ex);
+                throw new HttpRequestException(T("Časový limit pro načtení katalogu vypršel.", "Loading the catalog timed out."), ex);
             }
         }
         else
         {
             await using var stream = File.OpenRead(LocalPath(source));
-            if (stream.Length > MaxCatalogBytes) throw new InvalidDataException("Katalog je příliš velký.");
+            if (stream.Length > MaxCatalogBytes) throw new InvalidDataException(T("Katalog je příliš velký.", "The catalog is too large."));
             await CopyLimited(stream, buffer, MaxCatalogBytes, ct);
         }
         ct.ThrowIfCancellationRequested();
-        var catalog = JsonSerializer.Deserialize<Catalog>(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), Json) ?? throw new InvalidDataException("Prázdný katalog.");
+        var catalog = JsonSerializer.Deserialize<Catalog>(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), Json) ?? throw new InvalidDataException(T("Prázdný katalog.", "The catalog is empty."));
         Validate(catalog);
         ct.ThrowIfCancellationRequested();
         return catalog;
@@ -210,7 +220,7 @@ public static class CatalogIO
         {
             using var response = remote == null ? null : await get(remote, transfer);
             long total = response?.Content.Headers.ContentLength ?? (local == null ? 0 : new FileInfo(local).Length);
-            if (total > MaxPackageBytes) throw new InvalidDataException("Balíček přesahuje limit 1 GiB.");
+            if (total > MaxPackageBytes) throw new InvalidDataException(T("Balíček přesahuje limit 1 GiB.", "The package exceeds the 1 GiB limit."));
             await using (var input = response == null ? File.OpenRead(local!) : await response.Content.ReadAsStreamAsync(transfer))
             await using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
@@ -218,22 +228,22 @@ public static class CatalogIO
                 await CopyLimited(input, output, MaxPackageBytes, transfer, bytes =>
                 {
                     idle?.CancelAfter(PackageIdleTimeout);
-                    progress?.Invoke($"Stahuji {bytes / 1048576.0:F1} MB" + (total > 0 ? $" / {total / 1048576.0:F1} MB" : ""));
+                    progress?.Invoke(T($"Stahuji {bytes / 1048576.0:F1} MB", $"Downloading {bytes / 1048576.0:F1} MB") + (total > 0 ? $" / {total / 1048576.0:F1} MB" : ""));
                 });
             }
             idle?.CancelAfter(Timeout.InfiniteTimeSpan);
             transfer.ThrowIfCancellationRequested();
-            progress?.Invoke("Ověřuji SHA-256…");
+            progress?.Invoke(T("Ověřuji SHA-256…", "Verifying SHA-256…"));
             await using var verify = File.OpenRead(destination);
             var actual = Convert.ToHexString(await SHA256.HashDataAsync(verify, ct));
             ct.ThrowIfCancellationRequested();
-            if (!actual.Equals(app.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("SHA-256 nesouhlasí. Balíček nebyl nainstalován.");
+            if (!actual.Equals(app.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(T("SHA-256 nesouhlasí. Balíček nebyl nainstalován.", "SHA-256 mismatch. The package was not installed."));
         }
         catch (Exception ex)
         {
             if (created) File.Delete(destination);
             if (ex is OperationCanceledException && !ct.IsCancellationRequested && remote != null)
-                throw new HttpRequestException("Časový limit pro stažení balíčku vypršel.", ex);
+                throw new HttpRequestException(T("Časový limit pro stažení balíčku vypršel.", "The package download timed out."), ex);
             throw;
         }
     }
@@ -246,7 +256,7 @@ public static class CatalogIO
         {
             ct.ThrowIfCancellationRequested();
             total += count;
-            if (total > limit) throw new InvalidDataException("Soubor překročil povolenou velikost.");
+            if (total > limit) throw new InvalidDataException(T("Soubor překročil povolenou velikost.", "The file exceeds the size limit."));
             await output.WriteAsync(buffer.AsMemory(0, count), ct); progress?.Invoke(total);
         }
         ct.ThrowIfCancellationRequested();

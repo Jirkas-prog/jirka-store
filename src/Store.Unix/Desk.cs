@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using H = Avalonia.Layout.HorizontalAlignment;
 using V = Avalonia.Layout.VerticalAlignment;
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
@@ -16,9 +17,9 @@ internal sealed partial class StoreWindow
     ScrollViewer? resultsScroll;
     string CurrentTitle => category switch
     {
-        "favorites" => "Oblíbené", "downloads" => "Stažené soubory", "updates" => "Aktualizace",
-        "draft" => "Připravujeme", "all" => "Všechny aplikace",
-        _ => Platforms.FirstOrDefault(p => p.Key == category).Label ?? "Aplikace"
+        "favorites" => T("Oblíbené", "Favorites"), "downloads" => T("Stažené soubory", "Downloads"), "updates" => T("Aktualizace", "Updates"),
+        "draft" => T("Připravujeme", "Coming soon"), "all" => T("Všechny aplikace", "All apps"),
+        _ => Platforms.FirstOrDefault(p => p.Key == category).Label ?? T("Aplikace", "Apps")
     };
 
     Control Desk()
@@ -26,7 +27,7 @@ internal sealed partial class StoreWindow
         var grid = GridOf(narrow ? "180,*,290" : "212,*,375", "70,*");
         grid.Background = White;
         var top = GridOf(narrow ? "180,*,Auto,Auto" : "212,*,Auto,Auto", "*");
-        var name = Row(9, Box(Symbol("layers", 20, White), Violet, 10, new(6)), Text("Jirka Store", 19, Ink, FontWeight.Bold));
+        var name = Row(9, StoreMark(32), Text("Jirka Store", 19, Ink, FontWeight.Bold));
         At(top, Click(name, "Jirka Store", () => SelectCategory("all"), padding: new(15, 4))).Margin = new(3, 10);
         var field = GridOf("Auto,*", "*");
         At(field, Symbol("search", 18, Subtle)).Margin = new(0, 0, 12, 0);
@@ -34,11 +35,11 @@ internal sealed partial class StoreWindow
         var bar = Box(field, Paint("#F6F6FB"), 10, new(15, 4), Line);
         bar.MaxWidth = 570; bar.Height = 45; bar.Margin = new(20, 0);
         At(top, bar, 1);
-        var refresh = Click(Row(9, Symbol("update", 17, Subtle), Text("Aktualizovat", 13)), "Aktualizovat",
+        var refresh = Click(Row(9, Symbol("update", 17, Subtle), Text(T("Aktualizovat", "Refresh"), 13)), T("Aktualizovat", "Refresh"),
             () => _ = Reload(announce: true), padding: new(12, 10));
         refresh.VerticalAlignment = V.Center;
         At(top, refresh, 2);
-        At(top, GlyphButton("Nastavení", "settings", Settings, size: 20), 3).Margin = new(10, 12, 17, 12);
+        At(top, GlyphButton(T("Nastavení", "Settings"), "settings", Settings, size: 20), 3).Margin = new(10, 12, 17, 12);
         var header = Box(top, White, border: Line);
         header.BorderThickness = new(0, 0, 0, 1);
         Grid.SetColumnSpan(header, 3);
@@ -65,13 +66,13 @@ internal sealed partial class StoreWindow
             nav.Children.Add(Click(line, title, () => SelectCategory(key), selected ? Pale : Clear,
                 Paint("#EAE6FF"), 8, new(narrow ? 8 : 11, 11)));
         }
-        Label("KNIHOVNA");
-        Link("all", "Všechny aplikace", "grid"); Link("favorites", "Oblíbené", "heart"); Link("downloads", "Stažené", "download");
-        Link("updates", "Aktualizace", "update");
+        Label(T("KNIHOVNA", "LIBRARY"));
+        Link("all", T("Všechny aplikace", "All apps"), "grid"); Link("favorites", T("Oblíbené", "Favorites"), "heart"); Link("downloads", T("Stažené", "Downloads"), "download");
+        Link("updates", T("Aktualizace", "Updates"), "update");
         var rule = LineAt(); rule.Margin = new(0, 14, 0, 2); nav.Children.Add(rule);
-        Label("PLATFORMY");
+        Label(T("PLATFORMY", "PLATFORMS"));
         foreach (var (key, label) in Categories) Link(key, label, key);
-        if (library.Entries.Any(e => e.App.Kind == "draft")) Link("draft", "Připravujeme", "clock");
+        if (library.Entries.Any(e => e.App.Kind == "draft")) Link("draft", T("Připravujeme", "Coming soon"), "clock");
         At(sidebar, Scroll(nav));
         Control version = OfficialStore is { } newer ? StoreNotice(newer, false)
             : Row(9, Symbol("bag", 17, Subtle), Text("Jirka Store " + UnixUpdate.Version, 12, Subtle));
@@ -90,22 +91,22 @@ internal sealed partial class StoreWindow
         At(heading, badge, 1);
         heading.HorizontalAlignment = H.Left; heading.Margin = new(0, 0, 5, 0);
         At(bar2, heading);
-        var sortLabel = Prefs.Alphabetical ? "Podle názvu" : "Výchozí řazení";
+        var sortLabel = Prefs.Alphabetical ? T("Podle názvu", "By name") : T("Výchozí řazení", "Default order");
         var sort = Click(narrow ? Symbol("sort", 17, Subtle) : Row(7, Symbol("sort", 16, Subtle), Text(sortLabel, 12, Subtle)),
             sortLabel, () => { Prefs.Alphabetical = !Prefs.Alphabetical; Save(); RenderPage(); }, White, Pale, 8, new(9, 8), Line);
         sort.VerticalAlignment = V.Center;
-        ToolTip.SetTip(sort, Prefs.Alphabetical ? "Výchozí řazení" : "Seřadit podle názvu");
+        ToolTip.SetTip(sort, Prefs.Alphabetical ? T("Výchozí řazení", "Default order") : T("Seřadit podle názvu", "Sort by name"));
         At(bar2, sort, 1);
-        var compact = GlyphButton(Prefs.Compact ? "Zobrazit popisy" : "Kompaktní řádky", "list",
+        var compact = GlyphButton(Prefs.Compact ? T("Zobrazit popisy", "Show descriptions") : T("Kompaktní řádky", "Compact rows"), "list",
             () => { Prefs.Compact = !Prefs.Compact; Save(); RenderPage(); }, color: Prefs.Compact ? Violet : Subtle);
         compact.VerticalAlignment = V.Center;
         At(bar2, compact, 2).Margin = new(6, 0, 0, 0);
         At(center, bar2);
         var columns = GridOf(TableColumns, "*");
         columns.Margin = new(16, 0, 8, 0);
-        At(columns, Text("Aplikace", 11.5, Subtle, FontWeight.Medium));
-        if (!narrow) At(columns, Text("Platforma", 11.5, Subtle, FontWeight.Medium), 1);
-        At(columns, Text("Verze", 11.5, Subtle, FontWeight.Medium), 2);
+        At(columns, Text(T("Aplikace", "Apps"), 11.5, Subtle, FontWeight.Medium));
+        if (!narrow) At(columns, Text(T("Platforma", "Platform"), 11.5, Subtle, FontWeight.Medium), 1);
+        At(columns, Text(T("Verze", "Version"), 11.5, Subtle, FontWeight.Medium), 2);
         At(center, Box(columns, Fog, border: Line), 0, 1).BorderThickness = new(0, 1);
         rows = Stack(0);
         At(center, resultsScroll = Scroll(rows), 0, 2);
@@ -134,11 +135,11 @@ internal sealed partial class StoreWindow
             var name = GridOf("Auto,*", "*");
             var size = Prefs.Compact || narrow ? 30 : 37;
             At(name, Logo(item, size)).Margin = new(0, 0, 11, 0);
-            var description = Stack(4, Text(item.App.Name, narrow ? 12 : 13.5, selected ? Violet : Ink, FontWeight.SemiBold));
-            if (!Prefs.Compact) description.Children.Add(Text(narrow ? item.Platform : item.App.Description, 11.5, Subtle));
+            var description = Stack(4, Text(item.App.DisplayName, narrow ? 12 : 13.5, selected ? Violet : Ink, FontWeight.SemiBold));
+            if (!Prefs.Compact) description.Children.Add(Text(narrow ? item.Platform : item.App.DisplayDescription, 11.5, Subtle));
             description.VerticalAlignment = V.Center;
             At(name, description, 1).Margin = new(0, 0, 14, 0);
-            var pick = Click(name, item.App.Name, () =>
+            var pick = Click(name, item.App.DisplayName, () =>
             {
                 if (selection == item.App.Id) { Details(item); return; }
                 selection = item.App.Id; PopulateDesk();
@@ -148,10 +149,10 @@ internal sealed partial class StoreWindow
             bool pending = IsStoreUpdate(item) || HasUpdate(item);
             var version = Text(item.Version.TrimStart('v'), 11.5, pending ? Violet : Subtle,
                 pending ? FontWeight.Bold : FontWeight.Normal);
-            if (pending) ToolTip.SetTip(version, "K dispozici je nová verze");
+            if (pending) ToolTip.SetTip(version, T("K dispozici je nová verze", "A new version is available"));
             At(row, version, 2);
             bool liked = Prefs.Favorites.Contains(item.App.Id);
-            var pin = GlyphButton(liked ? "Odebrat z oblíbených" : "Přidat do oblíbených", liked ? "liked" : "heart",
+            var pin = GlyphButton(liked ? T("Odebrat z oblíbených", "Remove from favorites") : T("Přidat do oblíbených", "Add to favorites"), liked ? "liked" : "heart",
                 () => Favorite(item), color: liked ? Violet : Subtle, size: 16);
             pin.VerticalAlignment = V.Center;
             At(row, pin, 3);
@@ -173,12 +174,12 @@ internal sealed partial class StoreWindow
 
     Control Empty(bool dark)
     {
-        string message = category == "downloads" && query.Length == 0 ? "Zatím jste nic nestáhli."
-            : category == "updates" && query.Length == 0 ? "Žádné dostupné aktualizace."
-            : category == "favorites" && query.Length == 0 ? "Srdíčkem si připnete své první aplikace." : "Nenašli jsme žádnou aplikaci.";
+        string message = category == "downloads" && query.Length == 0 ? T("Zatím jste nic nestáhli.", "You haven’t downloaded anything yet.")
+            : category == "updates" && query.Length == 0 ? T("Žádné dostupné aktualizace.", "No updates available.")
+            : category == "favorites" && query.Length == 0 ? T("Srdíčkem si připnete své první aplikace.", "Select the heart on an app to add it to your favorites.") : T("Nenašli jsme žádnou aplikaci.", "No matching apps.");
         var stack = Stack(16, Symbol("search", 28, dark ? White : Subtle),
             Text(message, 14, dark ? White : Ink, FontWeight.SemiBold, true),
-            ActionButton("Zobrazit všechny", "grid", () => SelectCategory("all")));
+            ActionButton(T("Zobrazit všechny", "Show all apps"), "grid", () => SelectCategory("all")));
         stack.HorizontalAlignment = H.Center; stack.VerticalAlignment = V.Center; stack.Margin = new(10, 22);
         return stack;
     }

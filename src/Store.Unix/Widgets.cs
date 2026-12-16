@@ -10,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using H = Avalonia.Layout.HorizontalAlignment;
 using V = Avalonia.Layout.VerticalAlignment;
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
@@ -123,6 +124,7 @@ internal sealed partial class StoreWindow
             "linux" => "M3 4H21V20H3ZM7 9L10 12L7 15M13 15H17",
             "clock" => "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 6V12L16 15",
             "plus" => "M12 4V20M4 12H20",
+            "language" => "M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12M2.5 12H21.5M12 2.5C6 8 6 16 12 21.5C18 16 18 8 12 2.5",
             "check" => "M4 12L9 17L20 6",
             "expand" => "M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14",
             _ => "M5 5H19V19H5ZM9 9H15V15H9ZM9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22"
@@ -156,13 +158,20 @@ internal sealed partial class StoreWindow
         return images[name] = new Bitmap(stream);
     }
 
-    Bitmap? Screenshot(Entry entry) => Picture("screen/" + entry.App.Id + ".jpg")
-        ?? (entry.App.Id is "jirka-store-linux" or "jirka-store-macos" ? Picture("dock/preview-desk.jpg") : null);
+    Bitmap? LayoutPreview(string skin) =>
+        (English ? Picture($"dock/preview-{skin}-en.jpg") : null) ?? Picture($"dock/preview-{skin}.jpg");
 
-    Image Logo(Entry entry, double size)
+    Bitmap? Screenshot(Entry entry) => Picture("screen/" + entry.App.Id + ".jpg")
+        ?? (entry.App.Id is "jirka-store-linux" or "jirka-store-macos" ? LayoutPreview("desk") : null);
+
+    Image StoreMark(double size) => Artwork(Picture("icon/jirka-store-windows.png"), size);
+
+    Image Logo(Entry entry, double size) => Picture("icon/" + entry.App.Id + ".png") is { } icon
+        ? Artwork(icon, size) : StoreMark(size);
+
+    static Image Artwork(Bitmap? bitmap, double size)
     {
-        var image = new Image { Width = size, Height = size, Source = Picture("icon/" + entry.App.Id + ".png")
-            ?? Picture("icon/jirka-store-windows.png"), Stretch = Stretch.Uniform };
+        var image = new Image { Width = size, Height = size, Source = bitmap, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapInterpolationMode(image, BitmapInterpolationMode.HighQuality);
         return image;
     }
@@ -171,11 +180,12 @@ internal sealed partial class StoreWindow
     {
         var input = new TextBox
         {
-            Watermark = dark ? "Hledat na ploše" : "Hledat v katalogu", Text = query, MaxLength = 100,
+            Watermark = dark ? T("Hledat na ploše", "Search the Dock") : T("Hledat v katalogu", "Search the catalog"), Text = query, MaxLength = 100,
             Background = Clear, BorderThickness = default, BorderBrush = Clear, Padding = new(0, 6),
             FontSize = dark ? 15 : 14, Foreground = dark ? White : Ink, CaretBrush = dark ? White : Violet,
             VerticalAlignment = V.Center, VerticalContentAlignment = V.Center
         };
+        AutomationProperties.SetName(input, input.Watermark);
         foreach (var key in new[] { "TextControlBackgroundPointerOver", "TextControlBackgroundFocused",
                      "TextControlBorderBrushPointerOver", "TextControlBorderBrushFocused" }) input.Resources[key] = Clear;
         input.Resources["TextControlPlaceholderForeground"] = dark ? White : Subtle;
@@ -190,9 +200,18 @@ internal sealed partial class StoreWindow
         return search = input;
     }
 
+    static ProgressBar Activity(string name)
+    {
+        var bar = new ProgressBar { IsIndeterminate = true };
+        AutomationProperties.SetName(bar, name);
+        return bar;
+    }
+
     void Notify(string message)
     {
-        var note = Box(Text(message, 13, White, FontWeight.Medium, true), Paint("#EB202039"), 14, new(18, 12));
+        var text = Text(message, 13, White, FontWeight.Medium, true);
+        AutomationProperties.SetLiveSetting(text, AutomationLiveSetting.Polite);
+        var note = Box(text, Paint("#EB202039"), 14, new(18, 12));
         note.HorizontalAlignment = H.Center; note.VerticalAlignment = V.Bottom;
         note.Margin = new(16, 16, 16, 18); note.MaxWidth = 580;
         toast.Content = note;

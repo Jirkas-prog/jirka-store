@@ -9,6 +9,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
@@ -18,10 +19,10 @@ internal sealed class Program : Application
     [STAThread]
     public static int Main(string[] args)
     {
-        if (args.FirstOrDefault() == "--verify-ui")
+        if (args.FirstOrDefault() is "--verify-ui" or "--verify")
         {
             if (args.Length != 2 || Directory.Exists(args[1]) || File.Exists(args[1]))
-                throw new ArgumentException("Pro kontrolu zadejte cestu k nové testovací složce.");
+                throw new ArgumentException(T("Pro kontrolu zadejte cestu k nové testovací složce.", "Specify a new test directory for verification."));
             CheckDirectory = Directory.CreateDirectory(args[1]).FullName;
         }
         var builder = AppBuilder.Configure<Program>().WithInterFont();
@@ -64,9 +65,9 @@ internal sealed partial class StoreWindow : Window
     readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMinutes(30) };
     readonly DispatcherTimer messageTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     readonly DispatcherTimer resizeTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
-    static readonly (string Key, string Label)[] Platforms =
+    static (string Key, string Label)[] Platforms =>
         [("pc", "Windows"), ("linux", "Linux"), ("macos", "macOS"), ("homeassistant", "Home Assistant"),
-         ("android", "Android"), ("esp32", "ESP32"), ("web", "Web"), ("other", "Ostatní")];
+         ("android", "Android"), ("esp32", "ESP32"), ("web", "Web"), ("other", T("Ostatní", "Other"))];
     IEnumerable<(string Key, string Label)> Categories => Platforms.Where(p => library.Entries.Any(e => e.App.Category == p.Key));
     string category = "all", query = "";
     string? selection;
@@ -127,7 +128,7 @@ internal sealed partial class StoreWindow : Window
                 stage.IsEnabled = true;
             }
             if (Program.CheckDirectory is { } folder) Dispatcher.UIThread.Post(() => _ = Verify(folder));
-            else { clock.Start(); _ = Reload(); }
+            else if (!NeedsLanguage) StartRefresh();
         };
     }
 
@@ -138,7 +139,8 @@ internal sealed partial class StoreWindow : Window
         var focused = search?.IsFocused == true && !overlay.IsVisible;
         int cursor = search?.CaretIndex ?? 0;
         search = null;
-        main.Content = Prefs.Skin switch { "dock" => Dock(), "desk" => Desk(), _ => Welcome() };
+        main.Content = NeedsLanguage ? LanguagePage() :
+            Prefs.Skin switch { "dock" => Dock(), "desk" => Desk(), _ => Welcome() };
         if (focused && search != null)
         {
             search.Focus();
@@ -176,7 +178,7 @@ internal sealed partial class StoreWindow : Window
     void Save()
     {
         try { library.Save(); }
-        catch (Exception ex) { Notify("Volby nelze uložit. " + ex.Message); }
+        catch (Exception ex) { Notify(T("Volby nelze uložit. ", "Could not save your preferences. ") + ex.Message); }
     }
 
     void SetSkin(string style)
@@ -190,7 +192,8 @@ internal sealed partial class StoreWindow : Window
 
     async Task Reload(string? source = null, bool announce = false)
     {
-        if (refreshing || committingUpdate) { if (announce) Notify("Aktualizace už probíhá."); return; }
+        if (NeedsLanguage) return;
+        if (refreshing || committingUpdate) { if (announce) Notify(T("Aktualizace už probíhá.", "An update is already in progress.")); return; }
         if (source == null && (transfer != null || overlay.IsVisible)) return;
         changingSource = source != null;
         if (changingSource) transfer?.Cancel();
@@ -203,11 +206,11 @@ internal sealed partial class StoreWindow : Window
             page = 0;
             RenderPage();
             int updates = Results("updates", "").Count;
-            if (announce) Notify(updates == 0 ? result : $"{result} · K aktualizaci {updates}");
+            if (announce) Notify(updates == 0 ? result : result + T($" · K aktualizaci {updates}", $" · Updates: {updates}"));
         }
         catch (Exception ex) when (!lifetime.IsCancellationRequested)
         {
-            Notify(announce ? "Katalog se nepodařilo načíst. " + ex.Message : "Offline · Používáte uložený katalog.");
+            Notify(announce ? T("Katalog se nepodařilo načíst. ", "Could not load the catalog. ") + ex.Message : T("Offline · Používáte uložený katalog.", "Offline · Using the saved catalog."));
         }
         catch (OperationCanceledException) { }
         finally { refreshing = changingSource = false; OfferPendingUpdate(); }
@@ -221,7 +224,7 @@ internal sealed partial class StoreWindow : Window
     {
         if (IsCurrent(item)) return true;
         ClosePanel();
-        Notify("Katalog se změnil. Vyberte aplikaci znovu.");
+        Notify(T("Katalog se změnil. Vyberte aplikaci znovu.", "The catalog has changed. Select the app again."));
         return false;
     }
 

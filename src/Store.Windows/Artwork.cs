@@ -119,7 +119,7 @@ internal sealed partial class StoreWindow
         else
         {
             Box(r, ActionColor, Math.Max(3,r.Width/4));
-            Label(System.Globalization.StringInfo.GetNextTextElement(e.App.Name), r,
+            Label(System.Globalization.StringInfo.GetNextTextElement(e.App.DisplayName), r,
                 Math.Max(11,r.Height/2), Color.White, true, StringAlignment.Center);
         }
     }
@@ -170,6 +170,11 @@ internal sealed partial class StoreWindow
     }
     void Bag(int x,int y,int size)
     {
+        if (Artwork("icon/jirka-store-windows.png") is { } mark)
+        {
+            g.DrawImage(mark, new Rectangle(x, y, size, size));
+            return;
+        }
         var state = g.Save();
         g.TranslateTransform(x,y); g.ScaleTransform(size/42f,size/42f);
         Box(new(0,0,42,42),Style.Accent,12);

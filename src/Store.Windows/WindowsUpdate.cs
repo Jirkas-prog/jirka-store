@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Reflection;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store.Desktop;
 
 // The old process remains alive until the new window is ready. No command line
@@ -8,23 +10,23 @@ namespace Jirka.Store.Desktop;
 internal static class WindowsUpdate
 {
     internal static string Version => Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
-    static string RunningFile => Environment.ProcessPath ?? throw new IOException("Neznámá cesta aplikace.");
+    static string RunningFile => Environment.ProcessPath ?? throw new IOException(T("Neznámá cesta aplikace.", "The application path is unknown."));
     static string Staging(string nonce) => Path.Combine(Path.GetDirectoryName(RunningFile)!, ".jirka-store-" + nonce);
     static string Channel(string nonce) => @"Local\JirkaStore-" + nonce;
     static string Backup(string nonce) => Path.Combine(Staging(nonce),"previous.exe");
 
     internal static async Task InstallAsync(string version, Action<string> progress, CancellationToken ct)
     {
-        if (!CatalogIO.IsNewer(version,Version)) throw new InvalidOperationException("Verze už není novější.");
+        if (!CatalogIO.IsNewer(version,Version)) throw new InvalidOperationException(T("Verze už není novější.", "The offered version is no longer newer."));
         string nonce=Guid.NewGuid().ToString("N");
         string dir=Staging(nonce);
-        if (Directory.Exists(dir)) throw new IOException("Dočasná složka už existuje.");
+        if (Directory.Exists(dir)) throw new IOException(T("Dočasná složka už existuje.", "The temporary folder already exists."));
         Directory.CreateDirectory(dir);
         try
         {
             string package=await StoreRelease.DownloadAsync(version,dir,progress,ct);
             ct.ThrowIfCancellationRequested();
-            progress("Spouštím novou verzi…");
+            progress(T("Spouštím novou verzi…", "Starting the new version…"));
             await ActivateAsync(nonce,package,version,ct);
         }
         finally
@@ -44,15 +46,15 @@ internal static class WindowsUpdate
             || FileVersionInfo.GetVersionInfo(target).ProductVersion!=Version
             || File.GetAttributes(package).HasFlag(FileAttributes.ReparsePoint)
             || File.GetAttributes(target).HasFlag(FileAttributes.ReparsePoint))
-            throw new InvalidDataException("Stažená verze nebo umístění aplikace neodpovídá očekávání.");
+            throw new InvalidDataException(T("Stažená verze nebo umístění aplikace neodpovídá očekávání.", "The downloaded version or application path does not match the expected value."));
         using var ready=new EventWaitHandle(false,EventResetMode.AutoReset,Channel(nonce),out var created);
         using var accept=new EventWaitHandle(false,EventResetMode.AutoReset,Channel(nonce)+"-accept",out var createdAck);
-        if (!created || !createdAck) throw new IOException("Aktualizace už probíhá.");
+        if (!created || !createdAck) throw new IOException(T("Aktualizace už probíhá.", "An update is already in progress."));
         string mutex=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes(target.ToUpperInvariant())));
         using var gate=new EventWaitHandle(false,EventResetMode.ManualReset,Channel(mutex)+"-busy",out var single);
         if (!single || FileVersionInfo.GetVersionInfo(target).ProductVersion!=Version)
-            throw new IOException("Store už aktualizuje jiné okno.");
+            throw new IOException(T("Store už aktualizuje jiné okno.", "Another window is already updating the Store."));
         ct.ThrowIfCancellationRequested();
         try { File.Replace(package,target,backup); }
         catch
@@ -66,16 +68,16 @@ internal static class WindowsUpdate
             start.ArgumentList.Add("--after-update");
             start.ArgumentList.Add(nonce);
             start.ArgumentList.Add(version);
-            using var child=Process.Start(start) ?? throw new IOException("Novou verzi nelze spustit.");
+            using var child=Process.Start(start) ?? throw new IOException(T("Novou verzi nelze spustit.", "The new version could not be started."));
             var timeout=Stopwatch.StartNew();
             while (!ready.WaitOne(0))
             {
                 if (child.HasExited || timeout.Elapsed>TimeSpan.FromSeconds(45))
-                    throw new IOException("Nová verze nepotvrdila spuštění.");
+                    throw new IOException(T("Nová verze nepotvrdila spuštění.", "The new version did not confirm startup."));
                 await Task.Delay(100,ct);
             }
             ct.ThrowIfCancellationRequested();
-            if (child.HasExited || !accept.Set()) throw new IOException("Nová verze se ukončila.");
+            if (child.HasExited || !accept.Set()) throw new IOException(T("Nová verze se ukončila.", "The new version exited."));
         }
         catch (Exception error)
         {
@@ -89,11 +91,11 @@ internal static class WindowsUpdate
             }
             catch (Exception rollback)
             {
-                throw new IOException($"Obnovení se nezdařilo. Záloha zůstala v {backup}.",rollback);
+                throw new IOException(T($"Obnovení se nezdařilo. Záloha zůstala v {backup}.", $"Recovery failed. The backup remains at {backup}."),rollback);
             }
             TryDelete(failed);
             if (error is OperationCanceledException) throw;
-            throw new IOException("Aktualizaci se nepodařilo spustit. Původní verze byla obnovena.",error);
+            throw new IOException(T("Aktualizaci se nepodařilo spustit. Původní verze byla obnovena.", "The update could not start. The previous version has been restored."),error);
         }
     }
 

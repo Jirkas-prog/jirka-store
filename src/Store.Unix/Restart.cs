@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
@@ -24,21 +25,21 @@ internal static class Restart
             info.ArgumentList.Add("--verify-ui");
             info.ArgumentList.Add(verificationDirectory);
         }
-        using var child = Process.Start(info) ?? throw new IOException("Spuštění aktualizace se nezdařilo.");
+        using var child = Process.Start(info) ?? throw new IOException(T("Spuštění aktualizace se nezdařilo.", "Could not start the updated app."));
         using var deadline = new CancellationTokenSource(Deadline);
         try
         {
             string? ready = await child.StandardOutput.ReadLineAsync(deadline.Token);
             if (ready != nonce + " " + version || child.HasExited)
-                throw new InvalidDataException("Spuštěná aplikace nepotvrdila očekávanou verzi.");
+                throw new InvalidDataException(T("Spuštěná aplikace nepotvrdila očekávanou verzi.", "The app did not confirm the expected version."));
             await child.StandardInput.WriteLineAsync(nonce);
             await child.StandardInput.FlushAsync();
             if (await child.StandardOutput.ReadLineAsync(deadline.Token) != "OK " + nonce)
-                throw new IOException("Spuštění nové verze nebylo dokončeno.");
+                throw new IOException(T("Spuštění nové verze nebylo dokončeno.", "The new version did not finish starting."));
             if (verificationDirectory != null)
             {
                 await child.WaitForExitAsync(deadline.Token);
-                if (child.ExitCode != 0) throw new IOException("Testovací instance neskončila správně.");
+                if (child.ExitCode != 0) throw new IOException(T("Testovací instance neskončila správně.", "The test instance did not exit successfully."));
             }
         }
         catch

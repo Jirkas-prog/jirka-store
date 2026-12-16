@@ -36,6 +36,22 @@ try
 {
     await IndexChecks.Run(root, Check);
     await ReleaseChecks.Run(root, Check);
+    var localized = new StoreApp { Id = "sample", Category = "other", Name = "Ukázka", NameEn = "Sample",
+        Description = "Český text", DescriptionEn = "English copy" };
+    var originalJson = System.Text.Json.JsonSerializer.Serialize(localized, CatalogIO.Json);
+    StoreText.Language = "en";
+    Check(localized.DisplayName == "Sample" && localized.DisplayDescription == "English copy", "English app metadata");
+    Check(!originalJson.Contains("displayName") && !originalJson.Contains("displayDescription") &&
+        originalJson == System.Text.Json.JsonSerializer.Serialize(localized, CatalogIO.Json), "language never changes serialized manifest");
+    var custom = localized with { NameEn = null, DescriptionEn = " ", Description = "Custom notes" };
+    Check(custom.DisplayName == custom.Name && custom.DisplayDescription == custom.Description, "custom catalog fallback preserves original copy");
+    Check(CatalogIO.CategoryName("other") == "Other", "English category");
+    try { CatalogIO.ParseVersion("bad"); Check(false, "expected validation error"); }
+    catch (InvalidDataException ex) { Check(ex.Message.StartsWith("Use a version"), "localized shared error"); }
+    StoreText.Language = "cs";
+    Check(localized.DisplayName == localized.Name && localized.DisplayDescription == localized.Description, "switch back to Czech");
+    await Reject(() => Task.Run(() => CatalogIO.Validate(new Catalog { Apps = [localized with {NameEn = new string('a',121)}] })),
+        "reject oversized translated names");
     var source = Path.Combine(root, "catalog.json");
     var installer = new PortableInstaller(Path.Combine(root, "apps"));
     var first = Package("1.0.0");
@@ -165,6 +181,11 @@ try
         Check(catalog.Apps.Count > 0, "real catalog valid: " + path);
         if (Path.GetFileName(path) == "desktop.json")
         {
+            StoreText.Language = "en";
+            foreach (var app in catalog.Apps)
+                Check(!string.IsNullOrWhiteSpace(app.DisplayDescription) && app.DisplayDescription != app.Description,
+                    "English description for " + app.Id);
+            StoreText.Language = "cs";
             foreach (var group in catalog.Apps.GroupBy(a => a.SourceRepo))
             {
                 var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new Catalog { Apps = group.ToList() }, CatalogIO.Json);

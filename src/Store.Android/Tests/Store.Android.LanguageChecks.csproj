@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../PhoneText.cs" Link="PhoneText.cs" />
+    <Compile Include="../PhoneBridge.cs" Link="PhoneBridge.cs" />
+    <ProjectReference Include="../../Store.Core/Store.Core.csproj" />
+    <EmbeddedResource Include="../../../catalog/desktop.json" LogicalName="catalog.json" />
+    <EmbeddedResource Include="../Ui/index.html;../Ui/store.css;../Ui/store.js;../Ui/tone-*.jpg" LogicalName="ui/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Store.Windows/DockAssets/icons/jirka-store-android.png" LogicalName="media/jirka-store-android.png" />
+  </ItemGroup>
+</Project>

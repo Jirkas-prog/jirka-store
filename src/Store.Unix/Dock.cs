@@ -7,6 +7,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using H = Avalonia.Layout.HorizontalAlignment;
 using V = Avalonia.Layout.VerticalAlignment;
+using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
@@ -46,19 +47,19 @@ internal sealed partial class StoreWindow
         desktop.Background = new ImageBrush(paper) { Stretch = Stretch.UniformToFill };
         var top = GridOf("Auto,*,Auto", "*");
         top.Margin = new(30, low ? 6 : 12, 30, 2);
-        At(top, Click(Row(9, Symbol("bag", 26, White), Text("Jirka Store", 20, White, FontWeight.Bold)),
+        At(top, Click(Row(9, StoreMark(30), Text("Jirka Store", 20, White, FontWeight.Bold)),
             "Jirka Store", () => SelectCategory("all"), hover: Glass, padding: new(9, 6)));
         if (OfficialStore is { } newer) At(top, StoreNotice(newer, true), 1);
         Button Tool(string icon, string label, string tab) =>
             Click(Row(9, Symbol(icon, 18, White), Text(label, 14, White, FontWeight.SemiBold)), label,
                 () => SelectCategory(tab), category == tab ? Glass : Clear, Glass, 12, new(12, 8));
         int pending = Results("updates", "").Count;
-        var updates = Row(7, Symbol("update", 17, White), Text("Aktualizace", 14, White, FontWeight.SemiBold),
+        var updates = Row(7, Symbol("update", 17, White), Text(T("Aktualizace", "Updates"), 14, White, FontWeight.SemiBold),
             Box(Text(pending.ToString(), 12, pending > 0 ? Violet : White, FontWeight.Bold),
                 pending > 0 ? White : Glass, 11, new(7, 2)));
-        At(top, Row(6, Click(updates, "Aktualizace", () => SelectCategory("updates"), category == "updates" ? Glass : Clear,
-                Glass, 12, new(10, 7)), Tool("folder", "Knihovna", "downloads"), Tool("heart", "Oblíbené", "favorites"),
-            GlyphButton("Nastavení", "settings", Settings, true)), 2);
+        At(top, Row(6, Click(updates, T("Aktualizace", "Updates"), () => SelectCategory("updates"), category == "updates" ? Glass : Clear,
+                Glass, 12, new(10, 7)), Tool("folder", T("Knihovna", "Library"), "downloads"), Tool("heart", T("Oblíbené", "Favorites"), "favorites"),
+            GlyphButton(T("Nastavení", "Settings"), "settings", Settings, true)), 2);
         At(desktop, top);
         var body = Stack(low ? 10 : 20);
         body.Margin = new(narrow ? 18 : 34, 3); body.MaxWidth = Bounds.Height > 850 ? 1040 : 950; body.VerticalAlignment = V.Center;
@@ -67,11 +68,11 @@ internal sealed partial class StoreWindow
         At(field, Symbol("search", 21, White)).Margin = new(0, 0, 12, 0);
         var input = At(field, SearchField(true), 1);
         input.Watermark = null;
-        var prompt = At(field, Text("Hledat na ploše", 15, White, FontWeight.Medium), 1);
+        var prompt = At(field, Text(T("Hledat na ploše", "Search the Dock"), 15, White, FontWeight.Medium), 1);
         prompt.IsHitTestVisible = false;
         prompt.IsVisible = string.IsNullOrEmpty(input.Text);
         input.TextChanged += (_, _) => prompt.IsVisible = string.IsNullOrEmpty(input.Text);
-        At(field, GlyphButton("Zobrazit celý katalog", "tune", OpenCatalog, true), 2);
+        At(field, GlyphButton(T("Zobrazit celý katalog", "Browse the full catalog"), "tune", OpenCatalog, true), 2);
         var bar = GlassPanel(field, paper, desktop, 27, Paint("#481A1752"));
         bar.Height = low ? 43 : 50; bar.Width = 485; bar.HorizontalAlignment = H.Center;
         body.Children.Add(bar);
@@ -86,7 +87,7 @@ internal sealed partial class StoreWindow
                 label, () => SelectCategory(key), selected ? White : Clear, selected ? Faint : Glass, 22,
                 new(narrow ? 10 : 16, low ? 7 : 9)));
         }
-        Tab("all", "Vše");
+        Tab("all", T("Vše", "All"));
         foreach (var (key, label) in Categories) Tab(key, label);
         var holder = Box(tabs, Paint("#38191942"), 24, new(5));
         holder.HorizontalAlignment = H.Center;
@@ -112,7 +113,7 @@ internal sealed partial class StoreWindow
         for (int i = 0; i < 3; i++)
         {
             int index = i;
-            string label = new[] { "Soumrak", "Laguna", "Meruňka" }[i];
+            string label = new[] { T("Soumrak", "Dusk"), T("Laguna", "Lagoon"), T("Meruňka", "Apricot") }[i];
             string[] stops = i switch
             {
                 1 => ["#B5EDB3", "#1C9AA6", "#105861"],
@@ -149,15 +150,15 @@ internal sealed partial class StoreWindow
             button.PointerExited += (_, _) => button.RenderTransform = null;
             tray.Children.Add(button);
         }
-        Tray(Symbol(favorites ? "heart" : "grid", 23, Violet), favorites ? "Oblíbené" : "Všechny aplikace",
+        Tray(Symbol(favorites ? "heart" : "grid", 23, Violet), favorites ? T("Oblíbené", "Favorites") : T("Všechny aplikace", "All apps"),
             () => SelectCategory(favorites ? "favorites" : "all"), White);
         tray.Children.Add(new Border { Background = Paint("#60FFFFFF"), Width = 1, Height = 36 });
-        foreach (var e in pinned) Tray(Logo(e, iconSize), e.App.Name, () => Details(e));
+        foreach (var e in pinned) Tray(Logo(e, iconSize), e.App.DisplayName, () => Details(e));
         tray.Children.Add(new Border { Background = Paint("#60FFFFFF"), Width = 1, Height = 36 });
-        Tray(Symbol("download", 23, White), "Stažené soubory", () => SelectCategory("downloads"), Paint("#477CEC"));
+        Tray(Symbol("download", 23, White), T("Stažené soubory", "Downloads"), () => SelectCategory("downloads"), Paint("#477CEC"));
         At(bottom, GlassPanel(tray, paper, desktop, 25, Paint("#3BF0F6FF")), 1);
-        var all = Click(Row(7, Text("Celý katalog", 13, White, FontWeight.SemiBold), Symbol("link", 16, White)),
-            "Celý katalog", OpenCatalog, hover: Glass, padding: new(8));
+        var all = Click(Row(7, Text(T("Celý katalog", "Full catalog"), 13, White, FontWeight.SemiBold), Symbol("link", 16, White)),
+            T("Celý katalog", "Full catalog"), OpenCatalog, hover: Glass, padding: new(8));
         all.HorizontalAlignment = H.Right; all.VerticalAlignment = V.Center;
         At(bottom, all, 2);
         At(desktop, bottom, 0, 2);
@@ -189,17 +190,17 @@ internal sealed partial class StoreWindow
             var picture = Box(Logo(item, size), null, size * 0.22);
             picture.Width = picture.Height = size; picture.HorizontalAlignment = H.Center;
             picture.BoxShadow = BoxShadows.Parse("0 6 13 0 #40101448");
-            var name = Text(item.App.Name, narrow || low ? 12 : 13.5, White, FontWeight.Bold);
-            var subtitle = Text(IsStoreUpdate(item) || HasUpdate(item) ? "Nová verze " + item.Version : item.Platform, low ? 10 : 11.5, Faint, FontWeight.Medium);
+            var name = Text(item.App.DisplayName, narrow || low ? 12 : 13.5, White, FontWeight.Bold);
+            var subtitle = Text(IsStoreUpdate(item) || HasUpdate(item) ? T("Nová verze ", "New version ") + item.Version : item.Platform, low ? 10 : 11.5, Faint, FontWeight.Medium);
             name.TextAlignment = subtitle.TextAlignment = TextAlignment.Center;
             name.Margin = new(0, low ? 2 : 7, 0, 0);
             var stack = Stack(low ? 2 : 4, picture, name, subtitle);
             stack.VerticalAlignment = V.Center;
-            var button = Click(stack, item.App.Name, () => Details(item), hover: Paint("#21FFFFFF"), radius: 19, padding: new(3, 0));
-            ToolTip.SetTip(button, item.App.Name + " · " + item.Platform);
+            var button = Click(stack, item.App.DisplayName, () => Details(item), hover: Paint("#21FFFFFF"), radius: 19, padding: new(3, 0));
+            ToolTip.SetTip(button, item.App.DisplayName + " · " + item.Platform);
             At(cell, button);
             var liked = Prefs.Favorites.Contains(item.App.Id);
-            var heart = GlyphButton(liked ? "Odebrat z oblíbených" : "Připnout do doku", liked ? "liked" : "heart",
+            var heart = GlyphButton(liked ? T("Odebrat z oblíbených", "Remove from favorites") : T("Připnout do doku", "Pin to Dock"), liked ? "liked" : "heart",
                 () => Favorite(item), true, size: 15);
             heart.VerticalAlignment = V.Top; heart.HorizontalAlignment = H.Right;
             heart.Opacity = liked ? 1 : 0;
@@ -212,18 +213,19 @@ internal sealed partial class StoreWindow
         }
         if (pages <= 1)
         {
-            pager.Children.Add(Text(list.Count + (list.Count is >= 1 and <= 4 ? " aplikace" : " aplikací"), 12, White));
+            var unit = T(list.Count is >= 1 and <= 4 ? " aplikace" : " aplikací", list.Count == 1 ? " app" : " apps");
+            pager.Children.Add(Text(list.Count + unit, 12, White));
             return;
         }
-        pager.Children.Add(GlyphButton("Předchozí strana", "previous", () => Turn(-1), true, size: 16));
+        pager.Children.Add(GlyphButton(T("Předchozí strana", "Previous page"), "previous", () => Turn(-1), true, size: 16));
         for (int i = 0; i < pages; i++)
         {
             int index = i;
             var dot = Box(null, i == page ? White : Paint("#70FFFFFF"), 5);
             dot.Width = dot.Height = 7;
-            pager.Children.Add(Click(dot, "Strana " + (i + 1), () => { page = index; PopulateDock(); },
+            pager.Children.Add(Click(dot, T("Strana ", "Page ") + (i + 1), () => { page = index; PopulateDock(); },
                 hover: Glass, radius: 10, padding: new(4, 7)));
         }
-        pager.Children.Add(GlyphButton("Další strana", "next", () => Turn(1), true, size: 16));
+        pager.Children.Add(GlyphButton(T("Další strana", "Next page"), "next", () => Turn(1), true, size: 16));
     }
 }

@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Text.Json;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store;
 
 public sealed record InstalledApp(string Version, string Directory, string EntryPoint);
@@ -15,7 +17,7 @@ public sealed class PortableInstaller(string root)
         var path = Path.Combine(AppRoot(id), "installed.json");
         if (!File.Exists(path)) return null;
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        var state = JsonSerializer.Deserialize<InstalledApp>(stream, CatalogIO.Json) ?? throw new InvalidDataException("Poškozený stav instalace.");
+        var state = JsonSerializer.Deserialize<InstalledApp>(stream, CatalogIO.Json) ?? throw new InvalidDataException(T("Poškozený stav instalace.", "The installation record is damaged."));
         CatalogIO.ParseVersion(state.Version);
         return state;
     }
@@ -26,7 +28,7 @@ public sealed class PortableInstaller(string root)
     {
         var state = ReadState(id);
         if (state != null && !File.Exists(Entry(id, state)))
-            throw new InvalidDataException($"Chybí nainstalovaný soubor: {id}. Nainstalujte stejnou nebo novější verzi.");
+            throw new InvalidDataException(T($"Chybí nainstalovaný soubor: {id}. Nainstalujte stejnou nebo novější verzi.", $"The installed file for {id} is missing. Install the same version or a newer one."));
         return state;
     }
 
@@ -40,7 +42,7 @@ public sealed class PortableInstaller(string root)
     {
         ct.ThrowIfCancellationRequested();
         CatalogIO.Validate(new Catalog { Apps = [app] });
-        if (app.Kind is not ("portable-zip" or "portable-exe")) throw new InvalidOperationException("Tento balíček není přenosná aplikace pro Windows.");
+        if (app.Kind is not ("portable-zip" or "portable-exe")) throw new InvalidOperationException(T("Tento balíček není přenosná aplikace pro Windows.", "This package is not a portable Windows app."));
         var appRoot = AppRoot(app.Id);
         Directory.CreateDirectory(appRoot);
         // Per-app process lock also protects callers outside the desktop UI.
@@ -51,7 +53,7 @@ public sealed class PortableInstaller(string root)
             var existing = Entry(app.Id, installed);
             int order = CatalogIO.ParseVersion(app.Version).CompareTo(CatalogIO.ParseVersion(installed.Version));
             if (order < 0 || (order == 0 && File.Exists(existing)))
-                throw new InvalidOperationException("Stejná nebo novější verze je již nainstalovaná.");
+                throw new InvalidOperationException(T("Stejná nebo novější verze je již nainstalovaná.", "This version or a newer version is already installed."));
         }
         var folder = "versions/" + app.Version + "-" + Guid.NewGuid().ToString("N");
         var staging = CatalogIO.Inside(appRoot, folder);
@@ -64,7 +66,7 @@ public sealed class PortableInstaller(string root)
             var entry = CatalogIO.Inside(staging, app.EntryPoint);
             if (app.Kind == "portable-zip")
             {
-                progress?.Invoke("Rozbaluji a kontroluji balíček…");
+                progress?.Invoke(T("Rozbaluji a kontroluji balíček…", "Extracting and checking the package…"));
                 await Task.Run(() => ExtractAsync(package, staging, ct), ct);
             }
             else
@@ -72,13 +74,13 @@ public sealed class PortableInstaller(string root)
                 Directory.CreateDirectory(staging);
                 File.Move(package, entry);
             }
-            if (!File.Exists(entry) || new FileInfo(entry).Length == 0) throw new InvalidDataException("Balíček neobsahuje deklarované EXE nebo je soubor prázdný.");
-            progress?.Invoke("Aktivuji novou verzi…");
+            if (!File.Exists(entry) || new FileInfo(entry).Length == 0) throw new InvalidDataException(T("Balíček neobsahuje deklarované EXE nebo je soubor prázdný.", "The declared EXE is missing or empty."));
+            progress?.Invoke(T("Aktivuji novou verzi…", "Activating the new version…"));
             ct.ThrowIfCancellationRequested();
             // The old version and its user files remain intact if download/extraction fails.
             CatalogIO.WriteAtomic(Path.Combine(appRoot, "installed.json"), new InstalledApp(app.Version, folder, app.EntryPoint));
             committed = true;
-            progress?.Invoke("Instalace dokončena.");
+            progress?.Invoke(T("Instalace dokončena.", "Installation complete."));
         }
         finally
         {
@@ -90,7 +92,7 @@ public sealed class PortableInstaller(string root)
     static async Task ExtractAsync(string archive, string root, CancellationToken ct)
     {
         using var zip = ZipFile.OpenRead(archive);
-        if (zip.Entries.Count > 20000) throw new InvalidDataException("Příliš mnoho souborů v balíčku.");
+        if (zip.Entries.Count > 20000) throw new InvalidDataException(T("Příliš mnoho souborů v balíčku.", "The package contains too many files."));
         long expanded = 0;
         var buffer = new byte[81920];
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -100,16 +102,16 @@ public sealed class PortableInstaller(string root)
             var name = item.FullName.TrimEnd('/');
             var target = CatalogIO.Inside(root, name);
             if (!names.Add(name) || ((item.ExternalAttributes >> 16) & 0xF000) == 0xA000 || (item.ExternalAttributes & 0x400) != 0)
-                throw new InvalidDataException("Duplicitní cesta nebo odkaz v ZIP.");
+                throw new InvalidDataException(T("Duplicitní cesta nebo odkaz v ZIP.", "The ZIP contains a duplicate path or a link."));
             expanded = checked(expanded + item.Length);
-            if (expanded > 2L * 1024 * 1024 * 1024) throw new InvalidDataException("Rozbalený balíček přesahuje 2 GiB.");
+            if (expanded > 2L * 1024 * 1024 * 1024) throw new InvalidDataException(T("Rozbalený balíček přesahuje 2 GiB.", "The extracted package exceeds 2 GiB."));
             if (item.FullName.EndsWith('/')) { Directory.CreateDirectory(target); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             await using (var input = item.Open())
             await using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 long written = await CatalogIO.CopyLimited(input, output, item.Length, ct, buffer: buffer);
-                if (written != item.Length) throw new InvalidDataException("Neúplný soubor v ZIP.");
+                if (written != item.Length) throw new InvalidDataException(T("Neúplný soubor v ZIP.", "A file in the ZIP is incomplete."));
             }
             File.SetLastWriteTime(target, item.LastWriteTime.LocalDateTime);
         }

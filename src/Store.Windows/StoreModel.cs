@@ -3,12 +3,15 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store.Desktop;
 
 internal sealed record Options
 {
     public string Source { get; set; } = CatalogIO.DesktopSource;
     public HashSet<string> Favorites { get; set; } = [];
+    public string Language { get; set; } = "";
     // Older preferences have no skin. Ask once without resetting the existing profile.
     public string Skin { get; set; } = "";
     public int Tone { get; set; }
@@ -25,12 +28,12 @@ internal sealed record Entry(StoreApp App, string Installed, bool Broken)
     public bool Portable => App.Kind is "portable-zip" or "portable-exe";
     public bool Update => Portable && Installed != "" && CatalogIO.IsNewer(App.Version, Installed);
     public bool Setup => App.Kind == "link" && App.EntryPoint.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase);
-    public string Status => Broken ? "Opravit" : Update ? "Aktualizovat" : Installed != "" ? "Spustit" :
-        Portable ? "Nainstalovat" : Setup ? "Uložit instalátor" : App.Kind switch
+    public string Status => Broken ? T("Opravit", "Repair") : Update ? T("Aktualizovat", "Update") : Installed != "" ? T("Spustit", "Open") :
+        Portable ? T("Nainstalovat", "Install") : Setup ? T("Uložit instalátor", "Save installer") : App.Kind switch
         {
-            "apk" => "Stáhnout APK", "esp-web" => "Otevřít instalátor", "draft" => "Připravujeme",
-            "ha-addon" => "Otevřít v HA", _ when App.Id == "freecad-fusion" => "Otevřít návod",
-        _ when App.Id is "jirka-store-windows" or "jirka-store-linux" or "jirka-store-macos" => "Zobrazit vydání", _ => "Otevřít web"
+            "apk" => T("Stáhnout APK", "Download APK"), "esp-web" => T("Otevřít instalátor", "Open installer"), "draft" => T("Připravujeme", "Coming soon"),
+            "ha-addon" => T("Otevřít v HA", "Open in HA"), _ when App.Id == "freecad-fusion" => T("Otevřít návod", "Open guide"),
+        _ when App.Id is "jirka-store-windows" or "jirka-store-linux" or "jirka-store-macos" => T("Zobrazit vydání", "View release"), _ => T("Otevřít web", "Open website")
         };
     public string Version => App.Version == "0.0.0" ? "" : "v" + App.Version;
     public string Platform => App.Category switch
@@ -38,11 +41,11 @@ internal sealed record Entry(StoreApp App, string Installed, bool Broken)
         "pc" => "Windows", "homeassistant" => "Home Assistant",
         _ => CatalogIO.CategoryName(App.Category)
     };
-    public string Type => Setup ? "Instalátor EXE" : App.Kind switch
+    public string Type => Setup ? T("Instalátor EXE", "EXE installer") : App.Kind switch
     {
-        "portable-zip" => "Přenosný ZIP", "portable-exe" => "Přenosné EXE",
-        "apk" => "Balíček APK", "ha-addon" => "Doplněk", "esp-web" => "Webový instalátor",
-        "draft" => "Ve vývoji", _ => "Web projektu"
+        "portable-zip" => T("Přenosný ZIP", "Portable ZIP"), "portable-exe" => T("Přenosné EXE", "Portable EXE"),
+        "apk" => T("Balíček APK", "APK package"), "ha-addon" => T("Doplněk", "Add-on"), "esp-web" => T("Webový instalátor", "Web installer"),
+        "draft" => T("Ve vývoji", "In development"), _ => T("Web projektu", "Project website")
     };
 }
 
@@ -79,7 +82,7 @@ internal sealed class Library
         return File.Exists(file) ? file : null;
     }
     public static Stream Resource(string name) => Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
-        ?? throw new InvalidDataException("Chybí prostředek " + name);
+        ?? throw new InvalidDataException(T("Chybí prostředek ", "Missing resource ") + name);
     string Preferences => Path.Combine(Root, "desktop.json");
     string Cache => Path.Combine(Root, "catalog-cache.json");
 
@@ -95,6 +98,18 @@ internal sealed class Library
         Settings.Zoom = Math.Clamp(Settings.Zoom, 85, 125);
         Settings.Tone = Math.Clamp(Settings.Tone, 0, 2);
         if (Settings.Skin is not ("dock" or "desk")) Settings.Skin = "";
+        if (Settings.Language is not ("cs" or "en")) Settings.Language = "";
+        StoreText.Language = Settings.Language == "en" ? "en" : "cs";
+    }
+
+    public void SetLanguage(string language)
+    {
+        if (language is not ("cs" or "en")) throw new ArgumentOutOfRangeException(nameof(language));
+        string previous = Settings.Language;
+        Settings.Language = language;
+        try { Save(); }
+        catch { Settings.Language = previous; throw; }
+        StoreText.Language = language;
     }
     static T? Load<T>(string file) where T : class
     {
@@ -119,7 +134,7 @@ internal sealed class Library
         if (a.Kind == "ha-addon" && !string.IsNullOrEmpty(a.InstallUrl))
         {
             var uri = CatalogIO.Https(a.InstallUrl);
-            if (uri.Host != "my.home-assistant.io") throw new InvalidDataException("Neplatný odkaz My Home Assistant.");
+            if (uri.Host != "my.home-assistant.io") throw new InvalidDataException(T("Neplatný odkaz My Home Assistant.", "Invalid My Home Assistant link."));
         }
         return a;
     }
@@ -137,10 +152,10 @@ internal sealed class Library
         if (source == CatalogIO.DesktopSource &&
             (catalog.Apps.Find(a => a.Id == "jirka-store-windows") is not { } store ||
              CatalogIO.IsNewer("2.1.0", store.Version)))
-            throw new InvalidDataException("Na serveru je ještě katalog předchozí verze.");
+            throw new InvalidDataException(T("Na serveru je ještě katalog předchozí verze.", "The server still has the previous catalog."));
         var apps = catalog.Apps.Select(ForDesktop).ToList();
         if (source == "embedded" && apps.Any(a => a.Url is { Length: > 0 } && !Uri.TryCreate(a.Url, UriKind.Absolute, out _)))
-            throw new InvalidDataException("Přibalený katalog obsahuje místní balíček.");
+            throw new InvalidDataException(T("Přibalený katalog obsahuje místní balíček.", "The bundled catalog contains a local package."));
         return apps.Select(ReadState).ToList();
     }
 
@@ -231,10 +246,10 @@ internal sealed class Library
         LoadedSource = source;
         LiveOfficialRefresh = indexed && freshStore && !Custom;
         try { CatalogIO.WriteAtomic(Cache, new StoredCatalog(source, result.next)); }
-        catch (Exception) { return "Katalog načten. Nepodařilo se uložit kopii pro režim offline."; }
+        catch (Exception) { return T("Katalog načten. Nepodařilo se uložit kopii pro režim offline.", "Catalog loaded. Could not save a copy for offline use."); }
         var count=Entries.Count(e=>e.Update)+(StoreUpdate==null?0:1);
-        var label=Custom ? "Vlastní katalog" : indexed ? "GitHub" : "Záložní katalog";
-        return (count>0?$"Dostupné aktualizace: {count} · ":"") + $"{label} · {DateTime.Now:HH:mm}";
+        var label=Custom ? T("Vlastní katalog", "Custom catalog") : indexed ? "GitHub" : T("Záložní katalog", "Backup catalog");
+        return (count>0?T($"Dostupné aktualizace: {count} · ", $"Updates available: {count} · "):"") + $"{label} · {DateTime.Now:HH:mm}";
     }
 
     public void Reread() => Entries = Entries.Select(e => ReadState(e.App)).ToList();
@@ -259,10 +274,11 @@ internal sealed class Library
         var items = Entries.Where(e => Match(e, tab) && (tab == "draft" || Settings.ShowDrafts || e.App.Kind != "draft"));
         if (words.Length > 0) items = items.Where(e =>
         {
-            var haystack = SearchKey($"{e.App.Name} {e.Platform} {e.App.Description} {e.App.Id} {e.Type}");
+            var haystack = SearchKey($"{e.App.DisplayName} {e.App.Name} {e.Platform} {e.App.DisplayDescription} {e.App.Id} {e.Type}");
             return words.All(haystack.Contains);
         });
-        if (Settings.Alphabetical) items = items.OrderBy(e => e.App.Name, StringComparer.Create(new CultureInfo("cs-CZ"), true));
+        if (Settings.Alphabetical) items = items.OrderBy(e => e.App.DisplayName,
+            StringComparer.Create(CultureInfo.GetCultureInfo(StoreText.English ? "en-US" : "cs-CZ"), true));
         return items.ToList();
     }
 

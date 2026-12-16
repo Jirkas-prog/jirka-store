@@ -4,6 +4,7 @@ using Android.Content.PM;
 using Android.OS;
 using Android.Widget;
 using Jirka.Store;
+using L = Jirka.Store.AndroidApp.PhoneText;
 
 namespace Jirka.Store.AndroidApp;
 
@@ -16,26 +17,23 @@ public sealed partial class MainActivity
 
     bool CanUpdateStore(StoreApp app)
     {
-        if (!StoreUpdate.IsOfficial(app, loadedSource) || source.Text?.Trim() != loadedSource ||
-            !catalog.Apps.Any(a => ReferenceEquals(a, app))) return false;
+        if (!Current(app) || !StoreUpdate.IsOfficial(app, loadedSource)) return false;
         long installed = InstalledVersion(app, out _);
         return installed > 0 && installed < app.VersionCode;
     }
 
     void OfferStoreUpdate(StoreApp app, bool manual)
     {
-        if (destroyed || IsFinishing || !foreground || busy || updateDialog != null || !CanUpdateStore(app)) return;
+        if (destroyed || IsFinishing || !foreground || busy || updateDialog != null || confirmation != null || !CanUpdateStore(app)) return;
         var prefs = GetPreferences(FileCreationMode.Private)!;
         if (!manual && prefs.GetLong(OfferedCode, 0) >= app.VersionCode) return;
 
-        string message = $"Chcete stáhnout a nainstalovat Jirka Store {app.Version}?\n\n" +
-            "Android vás požádá o potvrzení instalace. Při prvním použití může být potřeba povolit instalace z Jirka Store.\n\n" +
-            "Po aktualizaci může být nutné klepnout na „Otevřít“ nebo na ikonu obchodu.";
+        string message = L.UpdateQuestion(app.Version);
         var dialog = new AlertDialog.Builder(this)!
-            .SetTitle("Nová verze Jirka Store")!
+            .SetTitle(L.UpdateTitle)!
             .SetMessage(message)!
-            .SetPositiveButton("Aktualizovat", async (_, _) => await InstallConfirmedUpdate(app))!
-            .SetNegativeButton("Později", (_, _) => { })!
+            .SetPositiveButton(L.Update, async (_, _) => await InstallConfirmedUpdate(app))!
+            .SetNegativeButton(L.Later, (_, _) => { })!
             .Create()!;
         dialog.DismissEvent += (_, _) => { if (ReferenceEquals(updateDialog, dialog)) updateDialog = null; };
         dialog.Show();
@@ -50,7 +48,7 @@ public sealed partial class MainActivity
         catch (Exception ex)
         {
             awaitingPermission = null;
-            pendingProgress = "Aktualizace se nezdařila. " + ex.Message;
+            pendingProgress = L.UpdateFailed + " " + ErrorText(ex);
             if (foreground && !destroyed && !IsFinishing)
                 new AlertDialog.Builder(this)!.SetTitle("Jirka Store")!.SetMessage(pendingProgress)!
                     .SetPositiveButton("OK", (_, _) => { })!.Show();
@@ -59,7 +57,7 @@ public sealed partial class MainActivity
 
     void ResumeStoreUpdate()
     {
-        if (!foreground || destroyed || busy || IsFinishing) return;
+        if (!foreground || destroyed || busy || IsFinishing || confirmation != null) return;
         // Only resume a recent, explicitly approved request in this activity.
         // Never reconstruct an installation from disk after process death.
         if (awaitingPermission is { } approved)
@@ -68,7 +66,7 @@ public sealed partial class MainActivity
             if (SystemClock.ElapsedRealtime() <= permissionDeadline && PackageManager!.CanRequestPackageInstalls())
                 _ = InstallConfirmedUpdate(approved);
             else
-                pendingProgress = "Aktualizace se nespustila. Na kartě Jirka Store ji můžete spustit znovu.";
+                pendingProgress = L.NotStarted;
             return;
         }
         if (pendingOffer is { } offer)
@@ -86,6 +84,6 @@ public sealed partial class MainActivity
         if (seen >= info.LongVersionCode) return;
         prefs.Edit()!.PutLong("store-last-opened", info.LongVersionCode)!.Apply();
         if (seen > 0 || info.LastUpdateTime > info.FirstInstallTime)
-            Toast.MakeText(this, $"Jirka Store byl aktualizován na verzi {info.VersionName}.", ToastLength.Long)!.Show();
+            Toast.MakeText(this, L.Updated(info.VersionName), ToastLength.Long)!.Show();
     }
 }

@@ -7,8 +7,8 @@
     <Nullable>enable</Nullable>
     <ApplicationId>cz.jirkas.store</ApplicationId>
     <RootNamespace>Jirka.Store.AndroidApp</RootNamespace>
-    <ApplicationVersion>3</ApplicationVersion>
-    <ApplicationDisplayVersion>1.0.2</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.3</ApplicationDisplayVersion>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
     <PublishTrimmed>false</PublishTrimmed>
@@ -16,6 +16,9 @@
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Tests/**/*.cs" />
+    <AndroidAsset Include="Ui/index.html;Ui/store.js;Ui/store.css;Ui/tone-0.jpg;Ui/tone-1.jpg;Ui/tone-2.jpg"
+                  Link="ui/%(Filename)%(Extension)" />
     <ProjectReference Include="../Store.Core/Store.Core.csproj" />
     <AndroidAsset Include="../../catalog/desktop.json" Link="catalog.json" />
     <AndroidAsset Include="../../assets/screens/*android.jpg;../../assets/screens/zephyr-termux.jpg;../../assets/screens/*craft.jpg;../../assets/screens/craft-hub.jpg"

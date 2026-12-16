@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -47,10 +48,25 @@ internal sealed partial class StoreWindow
             this.MouseMove(new Point(2, 2));
             await Settle();
         }
+        bool ButtonNamed(string name) => (overlay.IsVisible ? overlay : main).GetVisualDescendants()
+            .OfType<Button>().Any(b => AutomationProperties.GetName(b) == name);
+        bool Shows(string caption) => (overlay.IsVisible ? overlay : main).GetVisualDescendants()
+            .OfType<TextBlock>().Any(t => t.Text == caption);
         try
         {
             Check(Prefs.Skin == "" && library.LoadedSource == "embedded", "Čistý izolovaný profil a vložený katalog");
             Check(Picture("dock/preview-dock.jpg") != null && Picture("dock/preview-desk.jpg") != null, "Náhledy obou rozhraní");
+            await Capture("language");
+            Check(NeedsLanguage && ButtonNamed("English") && ButtonNamed("Čeština") &&
+                !ButtonNamed("Dok") && !ButtonNamed("Dock") && search == null, "Volba jazyka má přednost před vzhledem");
+            await Hit("English");
+            Check(StoreText.English && new Library(folder, true).Settings.Language == "en" && Prefs.Skin == "" &&
+                ButtonNamed("Dock") && ButtonNamed("Workspace"), "English saved before layout selection");
+            await Capture("welcome-en");
+            await Hit("Change language");
+            await Hit("Čeština");
+            Check(!StoreText.English && new Library(folder, true).Settings.Language == "cs" &&
+                ButtonNamed("Dok") && ButtonNamed("Pracovní stůl"), "Změna jazyka přímo při výběru vzhledu");
             await Capture("welcome");
             await Hit("Dok");
             Check(Prefs.Skin == "dock" && new Library(folder, true).Settings.Skin == "dock", "Uložená volba Doku");
@@ -88,6 +104,50 @@ internal sealed partial class StoreWindow
             Check(Prefs.Skin == "desk" && reopened.Settings.Skin == "desk" && reopened.Settings.Tone == 2 &&
                   reopened.Filter("favorites", "").Single().App.Id == "oleaf-ha", "Přepnutí stylu a načtení existujícího profilu s oblíbenými");
             await Capture("desk");
+            // Simulate an upgrade from a version that only saved the layout and favorites.
+            var profile = Path.Combine(folder, "desktop.json");
+            var legacy = JsonNode.Parse(File.ReadAllText(profile))!.AsObject();
+            legacy.Remove("language");
+            File.WriteAllText(profile, legacy.ToJsonString());
+            var previous = new Library(folder, true);
+            Prefs.Language = previous.Settings.Language;
+            RenderPage();
+            await Settle();
+            Check(Prefs.Language == "" && previous.Settings.Skin == "desk" && NeedsLanguage && search == null &&
+                ButtonNamed("English") && !ButtonNamed("Nastavení"), "Aktualizace staršího profilu vyžádá jazyk před otevřením katalogu");
+            await Hit("English");
+            var migrated = new Library(folder, true).Settings;
+            Check(migrated.Language == "en" && migrated.Skin == "desk" && migrated.Tone == 2 &&
+                  migrated.Favorites.Contains("oleaf-ha") && ButtonNamed("Settings") && ButtonNamed("Downloads") &&
+                  search != null && AutomationProperties.GetName(search) == "Search the catalog",
+                  "Upgrade preserves the workspace, wallpaper and favorites, including accessible search");
+            await Capture("desk-en");
+            await Hit("Settings");
+            Check(ButtonNamed("Workspace") && ButtonNamed("Dock") && Shows("Language") && Shows("Catalog source"),
+                "English settings with both layouts");
+            await Capture("settings-en");
+            await Hit("Dock");
+            Check(ButtonNamed("Full catalog") && ButtonNamed("Next page") &&
+                AutomationProperties.GetName(search!) == "Search the Dock", "English Dock controls and accessible search");
+            await Capture("dock-en");
+            await Hit("Full catalog");
+            Check(overlay.GetVisualDescendants().OfType<TextBox>().Any(t =>
+                AutomationProperties.GetName(t) == "Search all apps"), "English catalog search");
+            await Hit("Close");
+            Details(oleaf);
+            await Settle();
+            Check(ButtonNamed("Remove from favorites") && ButtonNamed("Add repository") &&
+                ButtonNamed("Enlarge preview") && Shows("About this app"), "English Home Assistant detail and favorite action");
+            await Capture("oleaf-en");
+            await Hit("Close");
+            await Hit("Settings");
+            const string pendingUrl = "https://example.invalid/unapplied";
+            overlay.GetVisualDescendants().OfType<TextBox>().Single().Text = pendingUrl;
+            await Hit("Čeština");
+            Check(!StoreText.English && ButtonNamed("Pracovní stůl") && Shows("Jazyk") &&
+                overlay.GetVisualDescendants().OfType<TextBox>().Single().Text == pendingUrl && Prefs.Source != pendingUrl,
+                "Přepnutí jazyka zachová rozepsanou adresu bez použití nového katalogu");
+            await Hit("Pracovní stůl");
             await Hit("Linux");
             Check(selection == "jirka-store-linux" && Screenshot(Results().First()) != null, "Detail pro Linux");
             await Hit("macOS");
@@ -115,8 +175,9 @@ internal sealed partial class StoreWindow
 
             var nextBytes = "Verified second version"u8.ToArray();
             File.WriteAllBytes(Path.Combine(source, example.Url), nextBytes);
-            var upgrade = example with { Name = "Zkušební balíček", Category = "pc", Kind = "portable-exe",
+            var upgrade = example with { Name = "Zkušební balíček", NameEn = "Test package", Category = "pc", Kind = "portable-exe",
                 Description = "Ukázkový soubor pro ověření aktualizace bez připojení k internetu.",
+                DescriptionEn = "A sample file for testing updates offline.",
                 EntryPoint = "check.exe", Version = "2.0.0", Sha256 = Convert.ToHexString(SHA256.HashData(nextBytes)) };
             string storeId = OperatingSystem.IsMacOS() ? "jirka-store-macos" :
                 OperatingSystem.IsLinux() ? "jirka-store-linux" : "jirka-store-windows";
@@ -152,6 +213,10 @@ internal sealed partial class StoreWindow
             Check(ShowsStoreNotice(), "Dok zobrazuje novou verzi obchodu samostatně");
             await Capture("dock-updates");
             pendingStore = offered;
+            choosingLanguage = true;
+            OfferPendingUpdate();
+            Check(!overlay.IsVisible && pendingStore == offered, "Dotaz na aktualizaci nepřeruší volbu jazyka");
+            choosingLanguage = false;
             OfferPendingUpdate();
             await Settle();
             Check(overlay.IsVisible && overlay.GetVisualDescendants().OfType<Button>().Any(b =>
@@ -175,6 +240,19 @@ internal sealed partial class StoreWindow
             Check(overlay.GetVisualDescendants().OfType<Button>().Any(b => AutomationProperties.GetName(b) == "Později"),
                 "Ruční aktualizace z detailu vyžaduje potvrzení");
             await Hit("Později");
+            await Hit("Nastavení");
+            await Hit("English");
+            await Hit("Close");
+            Check(ButtonNamed("Test package") && Shows("A sample file for testing updates offline.") &&
+                Results("all", "sample file").Contains(pending), "Translated app title, description and search index");
+            await Hit("Jirka Store update available");
+            Check(Shows("Jirka Store update available") && ButtonNamed("Update and restart") &&
+                ButtonNamed("View release on GitHub") && ButtonNamed("Later"), "English update confirmation and release link");
+            await Capture("update-en");
+            await Hit("Later");
+            await Hit("Settings");
+            await Hit("Čeština");
+            await Hit("Zavřít");
             library.Entries[storeIndex] = store;
             bool kept = false;
             try { await SavePackage(upgrade, file, dest, false, null, default); }

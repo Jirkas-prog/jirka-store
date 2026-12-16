@@ -5,6 +5,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store;
 
 /// <summary>Anonymous, read-only discovery. A project publishes its own jirka-store.json.</summary>
@@ -17,7 +19,7 @@ public static class GitHubIndex
     static async Task<byte[]> Get(string url, int limit, CancellationToken ct)
     {
         using var response = await CatalogIO.GetAsync(CatalogIO.Https(url), ct);
-        if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException("Soubor je příliš velký.");
+        if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException(T("Soubor je příliš velký.", "The file is too large."));
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var buffer = new MemoryStream();
         await CatalogIO.CopyLimited(stream, buffer, limit, ct);
@@ -34,10 +36,10 @@ public static class GitHubIndex
 
     public static Catalog ReadManifest(string repo, byte[] bytes)
     {
-        if (!Regex.IsMatch(repo, @"^[A-Za-z0-9._-]{1,100}$")) throw new InvalidDataException("Neplatný repozitář.");
-        var catalog = JsonSerializer.Deserialize<Catalog>(bytes, CatalogIO.Json) ?? throw new InvalidDataException("Prázdný manifest.");
+        if (!Regex.IsMatch(repo, @"^[A-Za-z0-9._-]{1,100}$")) throw new InvalidDataException(T("Neplatný repozitář.", "Invalid repository."));
+        var catalog = JsonSerializer.Deserialize<Catalog>(bytes, CatalogIO.Json) ?? throw new InvalidDataException(T("Prázdný manifest.", "Empty manifest."));
         CatalogIO.Validate(catalog);
-        if (catalog.Apps.Count is < 1 or > 200) throw new InvalidDataException("Neplatný počet aplikací.");
+        if (catalog.Apps.Count is < 1 or > 200) throw new InvalidDataException(T("Neplatný počet aplikací.", "Invalid app count."));
         var project = $"https://github.com/{Owner}/{repo}";
         var rows = new List<StoreApp>();
         foreach (var app in catalog.Apps)
@@ -46,20 +48,20 @@ public static class GitHubIndex
                 app.IconUrl == null || app.ScreenshotUrl == null || app.Repository == null ||
                 app.Url == null || app.InstallUrl == null || app.EntryPoint == null || app.Sha256 == null ||
                 app.PackageName == null || app.SourceRepo == null)
-                throw new InvalidDataException("Chybí metadata aplikace " + app.Id);
-            if (app.SourceRepo != "" && app.SourceRepo != repo) throw new InvalidDataException("Neplatný původ položky.");
+                throw new InvalidDataException(T("Chybí metadata aplikace ", "Missing app metadata for ") + app.Id);
+            if (app.SourceRepo != "" && app.SourceRepo != repo) throw new InvalidDataException(T("Neplatný původ položky.", "Invalid app origin."));
             if (app.Kind != "draft" && app.Id != "esphome-installer" &&
                 !project.Equals(app.Repository.TrimEnd('/'),StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Nesprávný zdroj " + app.Id);
+                throw new InvalidDataException(T("Nesprávný zdroj ", "Incorrect source for ") + app.Id);
             if (app.Id == "esphome-installer" && repo != "jirka-store")
-                throw new InvalidDataException("Unexpected external application.");
+                throw new InvalidDataException(T("Nepovolená externí aplikace.", "Unexpected external application."));
             if (app.Kind != "draft" && (app.IconUrl == "" || app.ScreenshotUrl == ""))
-                throw new InvalidDataException("Chybí ikona nebo náhled " + app.Id);
+                throw new InvalidDataException(T("Chybí ikona nebo náhled ", "Missing icon or preview for ") + app.Id);
             foreach (string asset in new[] {app.IconUrl, app.ScreenshotUrl})
-                if (asset != "" && !IsOwnAsset(asset,repo)) throw new InvalidDataException("Obrázek mimo repozitář.");
+                if (asset != "" && !IsOwnAsset(asset,repo)) throw new InvalidDataException(T("Obrázek mimo repozitář.", "The image is outside the repository."));
             if (app.Kind=="ha-addon" &&
                 (repo!="home-assistant-addons" || CatalogIO.Https(app.InstallUrl).Host!="my.home-assistant.io"))
-                throw new InvalidDataException("Neplatný doplněk.");
+                throw new InvalidDataException(T("Neplatný doplněk.", "Invalid add-on."));
             if (app.Kind=="link" && app.Category=="pc" && app.EntryPoint!="")
                 CatalogIO.Validate(new Catalog { Apps=[app with {Kind="portable-exe"}] });
             if (app.Kind is "portable-zip" or "portable-exe" or "apk" || app.Url!="")
@@ -77,7 +79,7 @@ public static class GitHubIndex
                 if (!release.IsDefaultPort || release.Query!="" || release.Fragment!="" ||
                     release.AbsoluteUri!=app.Url || !(releaseFile || craftFile) ||
                     !Regex.IsMatch(app.Sha256, @"^[0-9a-fA-F]{64}\z"))
-                    throw new InvalidDataException("Balíček musí mít ověřitelnou adresu vydání a SHA-256.");
+                    throw new InvalidDataException(T("Balíček musí mít ověřitelnou adresu vydání a SHA-256.", "A verifiable release URL and SHA-256 are required."));
             }
             rows.Add(app with {SourceRepo=repo});
         }
@@ -106,9 +108,9 @@ public static class GitHubIndex
                 repos[name]=string.Join("/",branch.Split('/').Select(Uri.EscapeDataString));
             }
             if(json.RootElement.GetArrayLength()<100)break;
-            if(page==20)throw new InvalidDataException("Příliš mnoho repozitářů.");
+            if(page==20)throw new InvalidDataException(T("Příliš mnoho repozitářů.", "Too many repositories."));
         }
-        if(repos.Count==0) throw new InvalidDataException("Nedostupný seznam projektů.");
+        if(repos.Count==0) throw new InvalidDataException(T("Nedostupný seznam projektů.", "The project list is unavailable."));
         using var gate=new SemaphoreSlim(5);
         var tasks=repos.Select(async pair=>
         {
@@ -129,7 +131,7 @@ public static class GitHubIndex
         var batches=await Task.WhenAll(tasks);
         ct.ThrowIfCancellationRequested();
         var merged=Merge(baseline,repos.Keys.Zip(batches));
-        if(merged.Apps.Count==0) throw new InvalidDataException("Chybějí všechna data katalogu.");
+        if(merged.Apps.Count==0) throw new InvalidDataException(T("Chybějí všechna data katalogu.", "No catalog data is available."));
         return merged;
     }
 
@@ -158,7 +160,7 @@ public static class GitHubIndex
             .Concat(current.Values.Where(a=>!previous.ContainsKey(a.Id)).OrderBy(a=>a.Name,StringComparer.Ordinal)).ToList() };
         CatalogIO.Validate(result);
         if(JsonSerializer.SerializeToUtf8Bytes(result,CatalogIO.Json).Length>2*1024*1024)
-            throw new InvalidDataException("Index překračuje velikost katalogu.");
+            throw new InvalidDataException(T("Index překračuje velikost katalogu.", "The index exceeds the catalog size limit."));
         return result;
     }
 

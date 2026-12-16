@@ -1,11 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <title>Jirka Store</title>
   <defs>
-    <linearGradient id="tile" x2="0.35" y2="1">
-      <stop stop-color="#298178"/><stop offset="1" stop-color="#11665e"/>
+    <linearGradient id="tile" x1="0" y1="0" x2=".82" y2="1">
+      <stop stop-color="#bf99ff"/><stop offset=".46" stop-color="#835cff"/><stop offset="1" stop-color="#4a32df"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".2" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fff"/><stop offset=".56" stop-color="#fcfbff"/><stop offset="1" stop-color="#e6e2ff"/>
+    </linearGradient>
+    <linearGradient id="tick" x1="0" y1="0" x2="1" y2=".6">
+      <stop stop-color="#a56afa"/><stop offset="1" stop-color="#563ae8"/>
     </linearGradient>
   </defs>
-  <rect x=".4" y=".4" width="63.2" height="63.2" rx="14" fill="url(#tile)" stroke="#45998e" stroke-width=".8"/>
-  <path d="M22 25 C22 5 42 5 42 25" stroke="#e8b658" stroke-width="4" fill="none"/>
-  <path fill="#fff5da" d="M14 23H50V54H14Z"/>
-  <path fill="#146e64" d="M28 30H36V39H43L32 50L21 39H28Z"/>
+  <rect x="1" y="1" width="126" height="126" rx="31" fill="url(#tile)"/>
+  <rect x="2" y="2" width="124" height="124" rx="30" stroke="#fff" stroke-opacity=".16" stroke-width="2" fill="none"/>
+  <path d="M37 48h54q6 0 7 7l4 40q1 14-13 14H39q-14 0-13-14l4-40q1-7 7-7Z" fill="#3211a9" opacity=".23"/>
+  <path d="M45 51v-9a19 19 0 0 1 38 0v9" stroke="#f8f6ff" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <path d="M37 44h54q6 0 7 7l4 40q1 14-13 14H39q-14 0-13-14l4-40q1-7 7-7Z" fill="url(#face)"/>
+  <path d="m48 74 11 11 22-24" stroke="url(#tick)" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>

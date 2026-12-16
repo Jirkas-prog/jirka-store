@@ -5,16 +5,18 @@
       "id": "jirka-store-android",
       "name": "Jirka Store pro Android",
       "category": "android",
-      "description": "Aplikace pro telefon i tablet s Androidem 9 a novějším. Obchod nabídne vlastní aktualizaci a ověří balíček. Instalaci potvrdíte v Androidu.",
-      "version": "1.0.2",
+      "description": "Aplikace pro telefony a tablety s Androidem 9 a novějším. Vyberte si češtinu nebo angličtinu a vzhled Dok nebo Pracovní stůl. Obchod nabídne aktualizace a ověří balíček. Instalaci potvrdíte v Androidu.",
+      "version": "1.0.3",
       "kind": "apk",
       "packageName": "cz.jirkas.store",
-      "versionCode": 3,
+      "versionCode": 4,
       "repository": "https://github.com/Jirkas-prog/jirka-store",
-      "url": "https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.2/JirkaStore.apk",
-      "sha256": "9f33416172570f01ad24b8804ef7c486426dd878d58d30ec8276c05ecd653c30",
+      "url": "https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/JirkaStore.apk",
+      "sha256": "7d67860a48a2e6cc01e56b15cb8d5e7105807a6eb56a42ae2820c817dab9f6b4",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-android/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-android/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-android/preview.jpg",
+      "descriptionEn": "For phones and tablets running Android 9 or later. Choose English or Czech, then pick Dock or Workspace. The Store checks for updates and verifies each package. Confirm installation in Android.",
+      "nameEn": "Jirka Store for Android"
     },
     {
       "id": "esphome-installer",
@@ -26,43 +28,50 @@
       "repository": "https://github.com/esphome/esp-web-tools",
       "installUrl": "https://web.esphome.io/",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/preview.jpg",
+      "descriptionEn": "Connect your board over USB and flash firmware in a supported browser. Choose the file for your specific board."
     },
     {
       "id": "jirka-store-windows",
       "name": "Jirka Store pro Windows",
       "category": "pc",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "kind": "link",
-      "description": "Přenosný obchod pro Windows 10 a 11. Vyberte si Dok nebo Pracovní stůl. Oba vzhledy sdílejí knihovnu i oblíbené aplikace. Po potvrzení se obchod sám aktualizuje a znovu spustí.",
+      "description": "Přenosný obchod pro Windows 10 a 11. Vyberte si Dok nebo Pracovní stůl. Oba vzhledy sdílejí knihovnu i oblíbené aplikace. Po potvrzení se obchod sám aktualizuje a znovu spustí. Při prvním spuštění zvolte češtinu nebo angličtinu.",
       "repository": "https://github.com/Jirkas-prog/jirka-store",
-      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.2.0",
+      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.3.0",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/preview.jpg",
+      "descriptionEn": "Portable app store for Windows 10 and 11. Dock and Workspace share your library and favorites. Confirm an update to install it and reopen the Store. Choose English or Czech on first launch.",
+      "nameEn": "Jirka Store for Windows"
     },
     {
       "id": "jirka-store-linux",
       "name": "Jirka Store pro Linux",
       "category": "linux",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "kind": "link",
-      "description": "Katalog aplikací pro Linux. Vyberte si balíček pro x64 nebo ARM64 podle svého počítače. Archiv rozbalte a spusťte JirkaStore. Po potvrzení se obchod sám aktualizuje a znovu spustí.",
+      "description": "Katalog aplikací pro Linux. Vyberte si balíček pro x64 nebo ARM64 podle svého počítače. Archiv rozbalte a spusťte JirkaStore. Po potvrzení se obchod sám aktualizuje a znovu spustí. Při prvním spuštění zvolte češtinu nebo angličtinu.",
       "repository": "https://github.com/Jirkas-prog/jirka-store",
-      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.2.0",
+      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.3.0",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-linux/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-linux/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-linux/preview.jpg",
+      "descriptionEn": "Browse apps for Linux. Choose x64 or ARM64, extract the archive and run JirkaStore. Confirm an update to install it and reopen the Store. Choose English or Czech on first launch.",
+      "nameEn": "Jirka Store for Linux"
     },
     {
       "id": "jirka-store-macos",
       "name": "Jirka Store pro macOS",
       "category": "macos",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "kind": "link",
-      "description": "Katalog aplikací pro Mac s čipem Apple nebo procesorem Intel. Stáhněte archiv pro svůj Mac a rozbalte aplikaci Jirka Store. Po potvrzení se obchod sám aktualizuje a znovu spustí.",
+      "description": "Katalog aplikací pro Mac s čipem Apple nebo procesorem Intel. Stáhněte archiv pro svůj Mac a rozbalte aplikaci Jirka Store. Po potvrzení se obchod sám aktualizuje a znovu spustí. Při prvním spuštění zvolte češtinu nebo angličtinu.",
       "repository": "https://github.com/Jirkas-prog/jirka-store",
-      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.2.0",
+      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.3.0",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-macos/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-macos/preview.jpg"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-macos/preview.jpg",
+      "descriptionEn": "Browse apps on Apple silicon and Intel Macs. Download the matching archive and extract Jirka Store. Confirm an update to install it and reopen the Store. Choose English or Czech on first launch.",
+      "nameEn": "Jirka Store for macOS"
     },
     {
       "id": "wifi-scope",
@@ -71,7 +80,8 @@
       "version": "1.1.0",
       "kind": "draft",
       "description": "Diagnostika okolních sítí Wi-Fi, síly signálu a síťového adaptéru. Veřejný balíček zatím není k dispozici.",
-      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/wifi-scope/icon.png"
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/wifi-scope/icon.png",
+      "descriptionEn": "Inspect nearby Wi-Fi networks, signal strength and your wireless adapter. A public package is not yet available."
     },
     {
       "id": "esp32-s3-ukoly",
@@ -80,7 +90,9 @@
       "version": "0.0.0",
       "kind": "draft",
       "description": "Seznam úkolů pro ESP32-S3. Instalační firmware zatím není k dispozici.",
-      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esp32-s3-ukoly/icon.png"
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esp32-s3-ukoly/icon.png",
+      "descriptionEn": "A task list for the ESP32-S3. Installable firmware is not yet available.",
+      "nameEn": "ESP32-S3 Tasks"
     }
   ]
 }

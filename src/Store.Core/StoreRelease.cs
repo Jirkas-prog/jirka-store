@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using static Jirka.Store.StoreText;
+
 namespace Jirka.Store;
 
 /// <summary>Resolve the exact stable desktop binary using GitHub's release metadata, never a catalog-supplied download URL.</summary>
@@ -13,18 +15,18 @@ public static class StoreRelease
     {
         CatalogIO.ParseVersion(version);
         if (!Regex.IsMatch(version, @"^[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?\z"))
-            throw new InvalidDataException("Neplatná verze vydání.");
+            throw new InvalidDataException(T("Neplatná verze vydání.", "Invalid release version."));
         string cpu = architecture switch
         {
             Architecture.Arm64 => "arm64", Architecture.X64 => "x64",
-            _ => throw new PlatformNotSupportedException("Pro tento procesor není aktualizační balíček.")
+            _ => throw new PlatformNotSupportedException(T("Pro tento procesor není aktualizační balíček.", "No update package is available for this processor."))
         };
         return platform switch
         {
             "windows" when cpu=="x64" => "JirkaStore.exe",
             "linux" => $"JirkaStore-Linux-{cpu}-{version}.tar.gz",
             "macos" => $"JirkaStore-macOS-{cpu}-{version}.zip",
-            _ => throw new PlatformNotSupportedException("Pro tento systém není aktualizační balíček.")
+            _ => throw new PlatformNotSupportedException(T("Pro tento systém není aktualizační balíček.", "No update package is available for this operating system."))
         };
     }
 
@@ -42,7 +44,7 @@ public static class StoreRelease
         string file = AssetName(version,platform,architecture);
         string tag = "v"+version;
         string url = $"https://github.com/{Project}/releases/download/{tag}/{file}";
-        progress?.Invoke($"Ověřuji vydání {tag} na GitHubu…");
+        progress?.Invoke(T($"Ověřuji vydání {tag} na GitHubu…", $"Verifying release {tag} on GitHub…"));
         using var buffer = new MemoryStream();
         using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
@@ -57,21 +59,21 @@ public static class StoreRelease
         if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean() ||
             release.GetProperty("tag_name").GetString() != tag ||
             release.GetProperty("html_url").GetString() != $"https://github.com/{Project}/releases/tag/{tag}")
-            throw new InvalidDataException("GitHub nepotvrdil požadované stabilní vydání.");
+            throw new InvalidDataException(T("GitHub nepotvrdil požadované stabilní vydání.", "GitHub could not confirm the requested stable release."));
         var assets = release.GetProperty("assets").EnumerateArray().Where(a => a.GetProperty("name").GetString()==file).ToList();
-        if (assets.Count!=1) throw new InvalidDataException("Ve vydání chybí jednoznačný balíček pro tento systém.");
+        if (assets.Count!=1) throw new InvalidDataException(T("Ve vydání chybí jednoznačný balíček pro tento systém.", "The release must include exactly one package for this system."));
         var asset=assets[0];
         var hash=asset.TryGetProperty("digest",out var token) ? token.GetString() : null;
         var size=asset.GetProperty("size").GetInt64();
         if (asset.GetProperty("browser_download_url").GetString()!=url || asset.GetProperty("state").GetString()!="uploaded"
             || size is <=0 or >CatalogIO.MaxPackageBytes || hash==null || !Regex.IsMatch(hash,@"^sha256:[a-fA-F0-9]{64}\z"))
-            throw new InvalidDataException("Balíček nemá platnou adresu, velikost nebo ověřitelný SHA-256.");
+            throw new InvalidDataException(T("Balíček nemá platnou adresu, velikost nebo ověřitelný SHA-256.", "The package URL, size or SHA-256 is invalid."));
         string destination = CatalogIO.Inside(directory,file);
         await CatalogIO.DownloadAsync(new StoreApp{Url=url,Sha256=hash[7..]},CatalogIO.DesktopSource,destination,progress,ct,get);
         if (new FileInfo(destination).Length!=size)
         {
             File.Delete(destination);
-            throw new InvalidDataException("Velikost balíčku se liší od údajů GitHubu.");
+            throw new InvalidDataException(T("Velikost balíčku se liší od údajů GitHubu.", "The package size differs from the size reported by GitHub."));
         }
         return destination;
     }

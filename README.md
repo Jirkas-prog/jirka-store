@@ -2,37 +2,47 @@
 
 [Česky](README.cs.md) · [Choose your device](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.md) · [Releases](https://github.com/Jirkas-prog/jirka-store/releases) · [Browse the catalog](catalog/desktop.json)
 
-Find desktop apps, Home Assistant add-ons, Android packages and ESP32 tools in one catalog. The desktop app offers two views of the same library. The Android app shows Android titles only. The interface is in Czech.
+Browse desktop apps, Home Assistant add-ons, Android packages and ESP32 tools on Windows, Linux and macOS. On phones and tablets, the Store lists Android apps only.
+
+On first launch, choose **English** or **Čeština**, then [pick a layout](docs/previews/welcome.png). After an upgrade, the Store asks for a language if you haven’t saved one yet. Change either choice in **Settings** on any device. Your favorites stay saved.
+
+## On desktop
 
 | [Dock · Dok](docs/previews/windows.png) | [Workspace · Pracovní stůl](docs/previews/desk.png) |
 | --- | --- |
 | [![Dock with platform filters, app icons and a favorites bar](docs/previews/windows.png)](docs/previews/windows.png) | [![Workspace with categories, a list of apps and a preview pane](docs/previews/desk.png)](docs/previews/desk.png) |
 | Pin favorites with the heart, switch pages with the arrow keys and choose one of three wallpapers. | Select a platform on the left. Move through the list with the arrow keys to see details on the right. |
 
-[Choose a view on first launch](docs/previews/welcome.png). Switch later in **Nastavení** without losing favorites. Use **Ctrl+K** or **⌘K** to search, **Esc** to go back and **F5** to refresh. Search accepts Czech words without accents.
+Press **Ctrl+K** or **⌘K** to search, **Esc** to go back and **F5** to refresh. You can search Czech words without accents.
+
+## On phones and tablets
+
+Jirka Store 1.0.3 for Android offers a **Dock** with app icons and a **Workspace** with a list. A local WebView displays the interface. Native Android code downloads and verifies APKs. Look for the white shopping bag on a purple icon.
+
+[![Jirka Store for Android in Dock and Workspace views](docs/previews/android-views.jpg)](docs/previews/android-views.jpg)
 
 ## Download and run
 
-The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [desktop SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/SHA256SUMS.txt) before opening a file.
+The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [desktop SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt) before opening a file.
 
 | Device | Download | First launch |
 | --- | --- | --- |
-| Windows 10 or 11 x64 | [EXE 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore.exe) · [ZIP with instructions](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Windows-2.2.0.zip) | Extract the ZIP if needed and run `JirkaStore.exe`. |
-| Linux x64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-x64-2.2.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
-| Linux ARM64 | [tar.gz 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-Linux-arm64-2.2.0.tar.gz) | Use the same command on ARM64. |
-| Mac with Apple silicon | [ARM64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-arm64-2.2.0.zip) | Unzip and open `Jirka Store.app`. |
-| Mac with Intel | [x64 ZIP 2.2.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.2.0/JirkaStore-macOS-x64-2.2.0.zip) | Unzip and open `Jirka Store.app`. |
-| Android 9+ phone or tablet | [Signed APK 1.0.2](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.2/JirkaStore.apk) | Both devices use the same APK. Open the file and confirm installation in Android. |
+| Windows 10 or 11 x64 | [EXE 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore.exe) · [ZIP with instructions](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Windows-2.3.0.zip) | Extract the ZIP if needed and run `JirkaStore.exe`. |
+| Linux x64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-x64-2.3.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
+| Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Use the same command on ARM64. |
+| Mac with Apple silicon | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Unzip and open `Jirka Store.app`. |
+| Mac with Intel | [x64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-x64-2.3.0.zip) | Unzip and open `Jirka Store.app`. |
+| Android 9+ phone or tablet | [Signed APK 1.0.3](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/JirkaStore-Android-1.0.3.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/SHA256SUMS.txt) | Both devices use the same APK. Open the file and confirm installation in Android. |
 
-> Both Mac builds use ad hoc signatures. They lack Apple Developer ID signing and notarization, so macOS may block them. Windows x64 and Linux x64 under WSL were run during verification. The Linux ARM64 and Mac archives were checked without running those builds.
+> Both Mac builds use ad hoc signatures. They lack Apple Developer ID signing and notarization, so macOS may block them.
 
 ## Installation and updates
 
 - **Windows** manages portable apps such as WorkFlow Media and CoolTakt. It checks the SHA-256 before activating a version. The old folder stays on disk. Files saved next to an EXE do not automatically move to the new version. The Immich Expander installer is saved for you to run separately.
 - **Linux and macOS** can save and verify Windows and Android packages for transfer. They do not run Windows installers. The downloads library can offer a newer file for a previous download.
 - **Home Assistant** handles its own installations and updates. [Add the repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons) once, open the desired add-on and confirm in Home Assistant. [See the O-Leaf detail screen](docs/previews/oleaf.png). ESP32 web installers require a browser with Web Serial support.
-- **Desktop Store updates** from 2.2.0 on need one confirmation. The Store downloads the exact build for your platform, checks its size and SHA-256 against the stable GitHub release, then starts the new version before closing the original window. If startup fails, it attempts to restore the previous copy. Choose **Později** to defer and use **Aktualizace** to return to the offer. The installation folder must be writable. Upgrading from 2.1 or earlier requires one manual download.
-- **Android** offers Store updates automatically. It checks SHA-256, the package ID, a higher version code and the signing identity of the installed app. Android may require permission to install from this source, system confirmation and a tap on **Open** after installation. On 1.0.1, update from the Jirka Store card.
+- **Desktop Store updates** require one confirmation starting with version 2.2.0. The Store downloads the exact build for your platform, checks its size and SHA-256 against the stable GitHub release, then starts the new version before closing the original window. If startup fails, it attempts to restore the previous copy. Choose **Later** to defer and return to the offer under **Updates**. The installation folder must be writable. Upgrading from 2.1 or earlier requires one manual download.
+- **Android** automatically offers Store updates starting with 1.0.2. It verifies the APK against the published SHA-256, then checks that the package ID and signing identity match the installed app and the version code is higher. Android may require permission to install from this source, system confirmation and a tap on **Open** afterwards. On 1.0.1, update from the Jirka Store card.
 
 ## How the live GitHub index works
 
@@ -42,7 +52,7 @@ The Store refreshes at startup and roughly every 30 minutes while open. Android 
 
 ### Publish a listing
 
-Use the [Store manifest](jirka-store.json), [WorkFlow Media](https://github.com/Jirkas-prog/workflow-media/blob/main/jirka-store.json), [Home Assistant add-ons](https://github.com/Jirkas-prog/home-assistant-addons/blob/main/jirka-store.json) or [Termux Zephyr](https://github.com/Jirkas-prog/termux-zephyr-android/blob/main/jirka-store.json) as a template. A minimal link entry looks like this.
+Use the [Store manifest](jirka-store.json), [WorkFlow Media](https://github.com/Jirkas-prog/workflow-media/blob/main/jirka-store.json), [Home Assistant add-ons](https://github.com/Jirkas-prog/home-assistant-addons/blob/main/jirka-store.json) or [Termux Zephyr](https://github.com/Jirkas-prog/termux-zephyr-android/blob/main/jirka-store.json) as a template. Keep the required Czech `name` and `description`. Add English text in `nameEn` and `descriptionEn` on the same entry. Both languages share one ID, version and set of links.
 
 ```json
 {
@@ -51,10 +61,12 @@ Use the [Store manifest](jirka-store.json), [WorkFlow Media](https://github.com/
     {
       "id": "freecad-fusion",
       "name": "FreeCAD Fusion",
+      "nameEn": "FreeCAD Fusion",
       "category": "pc",
       "version": "0.21.0",
       "kind": "link",
-      "description": "Add a ribbon, a model tree and a timeline to an existing FreeCAD installation.",
+      "description": "Přidejte do FreeCADu pás karet, strom modelu a časovou osu. Doplněk vyžaduje samostatnou instalaci FreeCADu.",
+      "descriptionEn": "Add a ribbon, a model tree and a timeline to an existing FreeCAD installation.",
       "repository": "https://github.com/Jirkas-prog/freecad-fusion",
       "installUrl": "https://github.com/Jirkas-prog/freecad-fusion#readme",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-fusion/main/store/freecad-fusion/icon.png",

@@ -49,6 +49,13 @@ internal sealed partial class StoreWindow
                             TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
                 }
                 b.Save(Path.Combine(folder,name+".png"),ImageFormat.Png);
+                if (name is "dock" or "desk" or "dock-en" or "desk-en")
+                {
+                    var jpeg = ImageCodecInfo.GetImageEncoders().Single(c => c.FormatID == ImageFormat.Jpeg.Guid);
+                    using var options = new EncoderParameters(1);
+                    options.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 90L);
+                    b.Save(Path.Combine(folder, "preview-" + name + ".jpg"), jpeg, options);
+                }
             }
             Require(targets.All(t=>t.Bounds.Width>0&&t.Bounds.Height>0),"Empty hit area");
             Require(targets.Select(t=>t.Id).Distinct().Count()==targets.Count,"Duplicate action");
@@ -58,6 +65,17 @@ internal sealed partial class StoreWindow
             var item=targets.Find(t=>t.Id==id)??throw new InvalidOperationException("Missing action "+id);
             item.Invoke();
         }
+        Frame("language",1280,820);
+        Require(PickingLanguage && choosing && targets.Count==2 && AccessibilityObject.GetChildCount()==2,"Language must precede layout");
+        var arrow = new Message();
+        ProcessCmdKey(ref arrow,Keys.Left);
+        Require(focusId=="lang-en","English language via keyboard");
+        ProcessCmdKey(ref arrow,Keys.Right);
+        Require(focusId=="lang-cs","Czech language via keyboard");
+        focusId="";Back();Frame("language-small",940,602);
+        Require(PickingLanguage && targets[0].Name.StartsWith("English") && targets[1].Name.StartsWith("Čeština"),"Bilingual first launch");
+        Hit("lang-cs");
+        Require(!PickingLanguage && choosing && Prefs.Language=="cs","Czech chosen before layout");
         Frame("welcome",1280,820);
         Require(Artwork("dock/preview-dock.jpg")!=null && Artwork("dock/preview-desk.jpg")!=null,"Missing skin previews");
         Frame("welcome-small",940,602);
@@ -149,7 +167,7 @@ internal sealed partial class StoreWindow
             CatalogIO.WriteAtomic(Path.Combine(oldRoot,"desktop.json"),new { favorites=new [] {"cooltakt"}, list=true, dark=true, zoom=105 });
             using var legacy=new StoreWindow(new Library(oldRoot,true),true);
             Require(legacy.choosing && legacy.Prefs.Favorites.Contains("cooltakt") && legacy.Prefs.Dark,"Existing profile");
-            legacy.ApplySkin("desk");
+            legacy.PickLanguage("cs"); legacy.ApplySkin("desk");
             var stored=new Library(oldRoot,true).Settings;
             Require(stored.Favorites.Contains("cooltakt") && stored.Zoom==105 && stored.Skin=="desk","Migration");
         }
@@ -174,6 +192,108 @@ internal sealed partial class StoreWindow
             Require(dialog.CancelButton!=null && dialog.AcceptButton!=null,"Update decision");
             dialog.Close();
         }
+        // The pre-language profile was already configured. Even an update restart
+        // must acknowledge startup before waiting for a choice on this screen.
+        var existingRoot=Path.Combine(folder,"saved-layout");
+        CatalogIO.WriteAtomic(Path.Combine(existingRoot,"desktop.json"),new { skin="desk",dark=true,tone=2,
+            favorites=new[]{"cooltakt"},zoom=110,compact=true });
+        bool acknowledged=false;
+        using(var child=new StoreWindow(new Library(existingRoot,true),afterUpdate:()=>{acknowledged=true;return true;}))
+        {
+            child.ShowInTaskbar=false;
+            child.StartPosition=FormStartPosition.Manual;
+            child.Location=new Point(-16000,-16000);
+            child.Show();
+            Application.DoEvents();
+            Require(acknowledged && child.PickingLanguage && !child.refresh.Enabled,
+                "Upgrade handshake completes before the user chooses a language");
+            child.Close();
+        }
+        using(var old=new StoreWindow(new Library(existingRoot,true),true))
+        {
+            Require(old.choosing && old.PickingLanguage,"Upgrade asks for a language despite a saved layout");
+            old.Back();
+            Require(old.choosing && old.PickingLanguage,"Escape cannot bypass the language choice");
+            old.PickLanguage("en");
+            Require(!old.choosing && old.Prefs.Skin=="desk" && old.Prefs.Zoom==110 && old.Prefs.Compact
+                && old.Prefs.Dark && old.Prefs.Tone==2 && old.Prefs.Favorites.Contains("cooltakt"),"Keep existing user's profile");
+            var reloaded = new Library(existingRoot,true);
+            Require(reloaded.Settings.Language=="en" && reloaded.Settings.Skin=="desk","Persist upgrade language");
+        }
+        StoreText.Language=Prefs.Language;
+        Prefs.Zoom=100;
+        Prefs.ShowDrafts=false;
+        Prefs.Favorites.Clear();
+        search.Clear();
+        Navigate("all");
+        using (var settings=new Preferences(Prefs,Icon!))
+        {
+            Require(settings.InterfaceLanguage.SelectedIndex==1 && settings.InterfaceLanguage.Items.Count==2,"Czech settings");
+            settings.InterfaceLanguage.SelectedIndex=0;
+            ApplySettings(settings);
+        }
+        Frame("dock-en",1440,900);
+        Require(StoreText.English && search.Hint=="Search the desktop" && search.AccessibleName=="Search for an app","English Dock search");
+        Require(targets.Any(t=>t.Id=="settings" && t.Name=="Settings") &&
+            targets.Any(t=>t.Id=="navfavorites" && t.Name=="Favorites"),"English Dock actions");
+        Hit("skinDock");Frame("welcome-en",940,602);
+        Require(targets.Any(t=>t.Id=="choose-desk" && t.Name.Contains("Workspace")),"English layout choice");
+        Hit("choose-desk");Frame("desk-en",1440,900);
+        Require(search.Hint=="Search the catalog" && targets.Any(t=>t.Name=="Compact list"),"English Workspace actions");
+        Require(AccessibilityObject.GetChild(1)?.DefaultAction=="Activate","English accessibility action");
+        if (library.Entries.Find(e=>e.App.Id=="workflow-media") is { } media)
+        {
+            Require(media.Status=="Install" && media.Type!="Přenosné EXE","English package actions and type");
+            Require(media.App.DisplayDescription!=media.App.Description,"English built-in catalog description");
+        }
+        Frame("compact-en",940,602);
+        Hit("navhomeassistant"); Frame(); search.Text="laTeX"; Frame();
+        ShowEntry(results.Single(e=>e.App.Id=="oleaf-ha")); Frame("detail-en");
+        Require(Guide(Detail!).StartsWith("First, add") && targets.Any(t=>t.Id=="back" && t.Name=="Back"),"English add-on details");
+        Require(targets.Any(t=>t.Id=="repository" && t.Name=="Add repository to HA") &&
+            targets.Any(t=>t.Id=="primary" && t.Name=="Open in HA"),"English HA actions");
+        Hit("zoom");Frame();Require(targets.Any(t=>t.Id=="closeZoom" && t.Name=="Close"),"English zoom actions");Back();Back();
+        Navigate("all");
+        foreach(var entry in library.Entries)
+        {
+            ShowEntry(entry);Frame("",940,602);ScrollBy(3000);Frame("",940,602);
+            Require(targets.Any(t=>t.Id=="primary") || entry.App.Kind=="draft","English action offscreen "+entry.App.Id);
+            Back();
+        }
+        library.Entries[index]=updated;
+        Require(ActionText(updated)=="Update" && Guide(updated).StartsWith("Confirm"),"English update action");
+        library.Entries[index]=original;
+        void DialogFrame(Form form,string name)
+        {
+            form.StartPosition=FormStartPosition.Manual;
+            form.Location=new Point(-16000,-16000);
+            form.Show(this);
+            using var image=new Bitmap(form.Width,form.Height);
+            form.DrawToBitmap(image,new Rectangle(Point.Empty,form.Size));
+            image.Save(Path.Combine(folder,name+".png"),ImageFormat.Png);
+            form.Hide();
+        }
+        using(var prompt=new UpdatePrompt(Icon!,"99.0.0"))
+        {
+            DialogFrame(prompt,"store-update-en");
+            Require(prompt.Text=="Update Jirka Store" && (prompt.CancelButton as Button)?.Text=="Later","English update prompt");
+        }
+        using(var confirm=new Confirmation(Icon!,"Continue with this installation?"))
+        {
+            DialogFrame(confirm,"confirm-en");
+            Require((confirm.CancelButton as Button)?.Text=="No","English confirmation");
+        }
+        using(var config=new Preferences(Prefs,Icon!))
+        {
+            Require(config.Text=="Store settings" && config.InterfaceLanguage.SelectedIndex==0,"English settings");
+            DialogFrame(config,"settings-en");
+            config.InterfaceLanguage.SelectedIndex=1;
+            ApplySettings(config);
+        }
+        Frame("desk-restored");
+        Require(!StoreText.English && Prefs.Skin=="desk" && search.Hint=="Hledat v katalogu" &&
+            targets.Any(t=>t.Id=="settings" && t.Name=="Nastavení"),"Switch back to Czech without restart");
+        using(var config=new Preferences(Prefs,Icon!)) DialogFrame(config,"settings-cs");
         File.WriteAllText(Path.Combine(folder,"checks.txt"),n.ToString());
     }
 }

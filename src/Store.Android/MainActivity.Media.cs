@@ -7,14 +7,27 @@ namespace Jirka.Store.AndroidApp;
 
 public sealed partial class MainActivity
 {
-    Dictionary<(string Id, bool Icon), Bitmap> pictures = [];
     CancellationTokenSource? mediaOperation;
+    Dictionary<string, (string Icon, string Shot)> pictures = new(StringComparer.Ordinal);
+    Dictionary<string, (string Icon, string Shot)> sentPictures = new(StringComparer.Ordinal);
 
     void ClearPictures()
     {
         mediaOperation?.Cancel();
-        foreach (var image in pictures.Values) image.Dispose();
         pictures.Clear();
+        sentPictures.Clear();
+    }
+
+    void SendPictures()
+    {
+        if (destroyed || IsFinishing || !pageReady || !foreground || loadedSource != CatalogIO.DesktopSource) return;
+        if (ReferenceEquals(pictures, sentPictures)) return;
+        foreach (var (id, pair) in pictures)
+        {
+            if (sentPictures.TryGetValue(id, out var existing) && existing == pair) continue;
+            Evaluate(PhoneBridge.Media(id, pair.Icon, pair.Shot));
+        }
+        sentPictures = pictures;
     }
 
     async void LoadPictures(Catalog snapshot, bool fetch)
@@ -25,41 +38,57 @@ public sealed partial class MainActivity
         var token = cts.Token;
         var assets = Application.Context.Assets!;
         var mobile = snapshot with { Apps = snapshot.Apps.Where(a => a.Category == "android").ToList() };
-        Dictionary<(string Id, bool Icon), Bitmap> next = [];
         try
         {
-            await Task.Run(async () =>
+            async Task ReadCachedPictures()
             {
-                if (fetch)
-                {
-                    try { await GitHubIndex.CacheMediaAsync(mobile, profileRoot, token); }
-                    catch (Exception) when (!token.IsCancellationRequested) { /* Use cached and bundled images. */ }
-                }
-                // Reserve pixels for every card, including the last app in a large collection.
-                long remaining = 20 * 1024 * 1024;
-                long pixelsPerCard = remaining / (4L * Math.Max(1, mobile.Apps.Count));
-                long iconPixels = Math.Min(192 * 192, pixelsPerCard / 6);
-                foreach (bool icon in new[] { true, false })
+                var images = await Task.Run(DecodePictures, token);
+                if (destroyed || token.IsCancellationRequested || !ReferenceEquals(snapshot, catalog) || loadedSource != CatalogIO.DesktopSource) return;
+                pictures = images;
+                SendPictures();
+            }
+
+            Dictionary<string, (string Icon, string Shot)> DecodePictures()
+            {
+                // Decode with fixed pixel limits. Re-encode raster data only and send each card separately.
+                var next = new Dictionary<string, (string Icon, string Shot)>(StringComparer.Ordinal);
+                int budget = 12 * 1024 * 1024;
+                int pixels = 20 * 1024 * 1024 / (4 * Math.Max(1, mobile.Apps.Count));
                 foreach (var app in mobile.Apps)
                 {
                     token.ThrowIfCancellationRequested();
-                    var bitmap = ReadPicture(assets, app, icon, icon ? iconPixels : pixelsPerCard - iconPixels);
-                    if (bitmap == null) continue;
-                    if (bitmap.ByteCount > remaining) { bitmap.Dispose(); return; }
-                    remaining -= bitmap.ByteCount;
-                    next.Add((app.Id, icon), bitmap);
+                    string Encode(bool icon)
+                    {
+                        try
+                        {
+                            using var bitmap = ReadPicture(assets, app, icon, icon ? Math.Min(192 * 192, pixels / 6) : pixels * 5 / 6);
+                            if (bitmap == null) return "";
+                            using var output = new MemoryStream();
+                            if (!bitmap.Compress(icon ? Bitmap.CompressFormat.Png! : Bitmap.CompressFormat.Jpeg!, icon ? 100 : 84, output) ||
+                                output.Length > (icon ? 160_000 : 380_000) || output.Length > budget) return "";
+                            budget -= (int)output.Length;
+                            return (icon ? "data:image/png;base64," : "data:image/jpeg;base64,") + Convert.ToBase64String(output.ToArray());
+                        }
+                        catch (Exception) { return ""; }
+                    }
+                    next[app.Id] = (Encode(true), Encode(false));
                 }
-            }, token);
-            if (!destroyed && !token.IsCancellationRequested && ReferenceEquals(snapshot, catalog))
+                return next;
+            }
+
+            // A fast index refresh can supersede an in-flight local decode. The
+            // bundled icons must still be visible while remote previews load.
+            if (!fetch || pictures.Count == 0) await ReadCachedPictures();
+            if (fetch && !token.IsCancellationRequested)
             {
-                (pictures, next) = (next, pictures);
-                Render();
+                try { await Task.Run(() => GitHubIndex.CacheMediaAsync(mobile, profileRoot, token), token); }
+                catch (Exception) when (!token.IsCancellationRequested) { /* Keep locally available pictures. */ }
+                await ReadCachedPictures();
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         finally
         {
-            foreach (var image in next.Values) image.Dispose();
             if (ReferenceEquals(mediaOperation, cts)) mediaOperation = null;
         }
     }
