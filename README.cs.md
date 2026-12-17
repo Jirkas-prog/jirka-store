@@ -17,7 +17,9 @@ Při prvním spuštění vyberte **Čeština** nebo **English** a pak [vzhled ob
 
 ## Na telefonu a tabletu
 
-Jirka Store 1.0.5 pro Android nabízí **Dok** s ikonami a **Pracovní stůl** se seznamem aplikací. Rozhraní běží v místním WebView. Stažení a ověření APK zajišťuje nativní část aplikace. Na ploše hledejte bílou nákupní tašku na fialovém pozadí. Tvar ikony se přizpůsobí spouštěči. Se zapnutými tematickými ikonami může mít taška barvy systému.
+Jirka Store 1.0.6 pro Android nabízí **Dok** s ikonami a **Pracovní stůl** se seznamem aplikací. Rozhraní běží v místním WebView. Stažení a ověření APK zajišťuje nativní část aplikace. Na ploše hledejte bílou nákupní tašku na fialovém pozadí. Tvar ikony se přizpůsobí spouštěči. Se zapnutými tematickými ikonami může mít taška barvy systému.
+
+Pro telefony i tablety s ARM a Intel, 32bitové i 64bitové, použijte jedno **univerzální APK**. Tato verze opravuje chybu zarovnání instalačního souboru. Pokud starší instalace selhala, stáhněte soubor znovu a otevřete novou kopii. Nainstalovanou aplikaci ponechte, zachováte si tak nastavení. Rozhraní potřebuje funkční a aktuální Android System WebView.
 
 V Doku i na Pracovním stole otevřete **Nastavení → Animace při posouvání**. Vyberte **Plynutí**, **Karty**, **Kostku** nebo **Vlnu**. Tažením zpět otočení stránky zrušíte. Rozjetou stránku můžete znovu chytit prstem. Pokud v Androidu omezíte pohyb, aplikace animace vypne a vaši volbu si zapamatuje.
 
@@ -36,7 +38,7 @@ Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro prác
 | Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Použijte stejný příkaz jako pro x64. |
 | Mac s čipem Apple | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
 | Mac s procesorem Intel | [x64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-x64-2.3.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
-| Telefon nebo tablet s Androidem 9 a novějším | [Podepsané APK 1.0.5](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.5/JirkaStore-Android-1.0.5.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.5/SHA256SUMS.txt) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
+| Telefon nebo tablet s Androidem 7.0 a novějším | [Podepsané APK 1.0.6](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.6/JirkaStore-Android-1.0.6.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.6/SHA256SUMS.txt) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
 
 > Obě sestavení pro Mac mají místní podpis ad hoc. Nemají podpis Apple Developer ID ani notarizaci, takže macOS může spuštění zablokovat.
 
@@ -107,6 +109,6 @@ Ve Windows spusťte v PowerShellu následující příkazy. Aplikace WinForms vz
 ./tools/Package-Unix.ps1 -VerifyOnly
 ```
 
-Pro Android potřebujete rozšíření .NET pro Android, Android SDK 34 a JDK 17. Ve Windows spusťte `./build.ps1 -Android`. Podpisový nástroj umí vytvořit nový vývojový klíč. Aktualizace již nainstalované aplikace vyžaduje původní podpisovou identitu. Podpisové soubory uchovávejte mimo Git.
+Pro Android potřebujete rozšíření .NET 10 pro Android, Android SDK 36 a JDK 21. Ve Windows spusťte `./build.ps1 -Android`. Podpisový nástroj umí vytvořit nový vývojový klíč. Aktualizace již nainstalované aplikace vyžaduje původní podpisovou identitu. Podpisové soubory uchovávejte mimo Git.
 
 [Licence ikon](src/Store.Windows/DockAssets/NOTICE.txt) · [Další projekty](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/catalog.cs.md)
