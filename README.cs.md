@@ -17,7 +17,9 @@ Při prvním spuštění vyberte **Čeština** nebo **English** a pak [vzhled ob
 
 ## Na telefonu a tabletu
 
-Jirka Store 1.0.3 pro Android nabízí **Dok** s ikonami a **Pracovní stůl** se seznamem aplikací. Rozhraní běží v místním WebView. Stažení a ověření APK zajišťuje nativní část aplikace. V telefonu hledejte fialovou ikonu s bílou nákupní taškou.
+Jirka Store 1.0.4 pro Android nabízí **Dok** s ikonami a **Pracovní stůl** se seznamem aplikací. Rozhraní běží v místním WebView. Stažení a ověření APK zajišťuje nativní část aplikace. Na ploše hledejte bílou nákupní tašku na fialovém pozadí. Tvar ikony se přizpůsobí spouštěči. Se zapnutými tematickými ikonami může mít taška barvy systému.
+
+Po návratu z instalátoru obchod zkontroluje nainstalovanou verzi. Pokud instalaci zrušíte, můžete ji později zopakovat na kartě aplikace. Jazyk i vzhled změníte v **Nastavení**.
 
 [![Jirka Store pro Android ve vzhledech Dok a Pracovní stůl](docs/previews/android-views.cs.jpg)](docs/previews/android-views.cs.jpg)
 
@@ -32,7 +34,7 @@ Balíčky pro počítače obsahují běhové prostředí .NET, katalog pro prác
 | Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Použijte stejný příkaz jako pro x64. |
 | Mac s čipem Apple | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
 | Mac s procesorem Intel | [x64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-x64-2.3.0.zip) | Rozbalte ZIP a otevřete `Jirka Store.app`. |
-| Telefon nebo tablet s Androidem 9 a novějším | [Podepsané APK 1.0.3](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/JirkaStore-Android-1.0.3.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/SHA256SUMS.txt) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
+| Telefon nebo tablet s Androidem 9 a novějším | [Podepsané APK 1.0.4](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.4/JirkaStore-Android-1.0.4.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.4/SHA256SUMS.txt) | Obě zařízení používají stejný soubor. Otevřete ho a potvrďte instalaci v Androidu. |
 
 > Obě sestavení pro Mac mají místní podpis ad hoc. Nemají podpis Apple Developer ID ani notarizaci, takže macOS může spuštění zablokovat.
 

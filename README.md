@@ -17,7 +17,9 @@ Press **Ctrl+K** or **⌘K** to search, **Esc** to go back and **F5** to refresh
 
 ## On phones and tablets
 
-Jirka Store 1.0.3 for Android offers a **Dock** with app icons and a **Workspace** with a list. A local WebView displays the interface. Native Android code downloads and verifies APKs. Look for the white shopping bag on a purple icon.
+Jirka Store 1.0.4 for Android offers a **Dock** with app icons and a **Workspace** with a list. A local WebView displays the interface. Native Android code downloads and verifies APKs. Look for a white shopping bag on a purple background. The icon adapts to your launcher and can use system colors when themed icons are enabled.
+
+When you return from the installer, the Store checks the installed version. If you cancel, you can try again from the app card. You can change the language and layout in **Settings**.
 
 [![Jirka Store for Android in Dock and Workspace views](docs/previews/android-views.jpg)](docs/previews/android-views.jpg)
 
@@ -32,7 +34,7 @@ The desktop packages include the .NET runtime, an offline catalog and previews. 
 | Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Use the same command on ARM64. |
 | Mac with Apple silicon | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Unzip and open `Jirka Store.app`. |
 | Mac with Intel | [x64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-x64-2.3.0.zip) | Unzip and open `Jirka Store.app`. |
-| Android 9+ phone or tablet | [Signed APK 1.0.3](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/JirkaStore-Android-1.0.3.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.3/SHA256SUMS.txt) | Both devices use the same APK. Open the file and confirm installation in Android. |
+| Android 9+ phone or tablet | [Signed APK 1.0.4](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.4/JirkaStore-Android-1.0.4.apk) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v1.0.4/SHA256SUMS.txt) | Both devices use the same APK. Open the file and confirm installation in Android. |
 
 > Both Mac builds use ad hoc signatures. They lack Apple Developer ID signing and notarization, so macOS may block them.
 
