@@ -235,33 +235,43 @@ public sealed partial class MainActivity : Activity
         {
             using var info = PackageManager!.GetPackageInfo(app.PackageName, PackageInfoFlags.MetaData);
             if (info == null) return 0;
-            installedName = string.IsNullOrWhiteSpace(info.VersionName) ? info.LongVersionCode.ToString() : info.VersionName;
-            return info.LongVersionCode;
+            installedName = string.IsNullOrWhiteSpace(info.VersionName) ? PackageVersion(info).ToString() : info.VersionName;
+            return PackageVersion(info);
         }
         catch (PackageManager.NameNotFoundException) { return 0; }
     }
 
+    // Android 7 and 8 expose the original version and certificate APIs only.
+#pragma warning disable CS0618, CA1422
+    static long PackageVersion(PackageInfo info) => OperatingSystem.IsAndroidVersionAtLeast(28)
+        ? info.LongVersionCode : (long)info.VersionCode;
+
+    static PackageInfoFlags CertificateFlags => OperatingSystem.IsAndroidVersionAtLeast(28)
+        ? PackageInfoFlags.SigningCertificates : PackageInfoFlags.Signatures;
+
     static HashSet<string> SigningCertificates(PackageInfo info)
     {
-        var signers = info.SigningInfo?.GetApkContentsSigners();
-        if (signers == null || signers.Length == 0) throw new InvalidDataException(L.BadSignature);
+        var signers = OperatingSystem.IsAndroidVersionAtLeast(28)
+            ? info.SigningInfo?.GetApkContentsSigners() : info.Signatures;
+#pragma warning restore CS0618, CA1422
+        if (signers == null || !signers.Any()) throw new InvalidDataException(L.BadSignature);
         return signers.Select(s => Convert.ToHexString(SHA256.HashData(s.ToByteArray()
             ?? throw new InvalidDataException(L.MissingSignature)))).ToHashSet(StringComparer.Ordinal);
     }
 
     static void CheckPackage(PackageManager manager, StoreApp app, string path)
     {
-        using var archive = manager.GetPackageArchiveInfo(path, PackageInfoFlags.SigningCertificates)
+        using var archive = manager.GetPackageArchiveInfo(path, CertificateFlags)
             ?? throw new InvalidDataException(L.InvalidPackage);
-        if (archive.PackageName != app.PackageName || archive.LongVersionCode != app.VersionCode ||
+        if (archive.PackageName != app.PackageName || PackageVersion(archive) != app.VersionCode ||
             app.PackageName == StoreUpdate.Package && archive.VersionName != app.Version)
             throw new InvalidDataException(L.WrongPackage);
         var incoming = SigningCertificates(archive);
         try
         {
-            using var current = manager.GetPackageInfo(app.PackageName, PackageInfoFlags.SigningCertificates);
+            using var current = manager.GetPackageInfo(app.PackageName, CertificateFlags);
             if (current == null) throw new InvalidDataException(L.CurrentVersionUnknown);
-            if (current.LongVersionCode >= app.VersionCode)
+            if (PackageVersion(current) >= app.VersionCode)
                 throw new InvalidOperationException(L.AlreadyInstalled);
             if (!SigningCertificates(current).SetEquals(incoming))
                 throw new InvalidDataException(L.SignerMismatch);
@@ -275,16 +285,21 @@ public sealed partial class MainActivity : Activity
         if (busy || !Current(app) || app.Kind != "apk" || InstalledVersion(app, out _) >= app.VersionCode) return;
         bool self = app.PackageName == PackageName;
         if (self && !CanUpdateStore(app)) return;
-        if (!PackageManager!.CanRequestPackageInstalls())
+        if (OperatingSystem.IsAndroidVersionAtLeast(26) && !InstallSourceAllowed)
         {
-            if (self)
+            awaitingPermission = app;
+            permissionDeadline = SystemClock.ElapsedRealtime() + 5 * 60 * 1000;
+            pendingProgress = L.AllowStore;
+            try
             {
-                awaitingPermission = app;
-                permissionDeadline = SystemClock.ElapsedRealtime() + 5 * 60 * 1000;
-                pendingProgress = L.AllowStore;
+                StartActivity(new Intent(global::Android.Provider.Settings.ActionManageUnknownAppSources,
+                    Uri.Parse("package:" + PackageName)));
             }
-            else pendingProgress = L.AllowApps;
-            StartActivity(new Intent(global::Android.Provider.Settings.ActionManageUnknownAppSources, Uri.Parse("package:" + PackageName)));
+            catch (Exception ex) when (ex is ActivityNotFoundException or Java.Lang.SecurityException)
+            {
+                awaitingPermission = null;
+                ShowInstallRestriction();
+            }
             return;
         }
         pendingProgress = L.Preparing;
@@ -313,6 +328,8 @@ public sealed partial class MainActivity : Activity
             awaitingInstaller = app;
             pendingProgress = self ? L.ConfirmUpdate : L.ConfirmInstall;
         }
+        catch (ActivityNotFoundException) { ShowInstallRestriction(); }
+        catch (Java.Lang.SecurityException) { ShowInstallRestriction(); }
         catch (OperationCanceledException) { pendingProgress = L.Cancelled; }
         finally
         {

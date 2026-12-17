@@ -241,3 +241,40 @@ nav .active span{background:var(--soft)}
 #store[data-static] .motionMuted{display:block}
 @media(max-width:365px){.motionChoices button{padding:7px;gap:5px;font-size:13px}.motionChoices svg:first-child{width:23px;height:23px}}
 @media(max-width:295px){.motionChoices{grid-template-columns:1fr}}
+
+/* Older Android System WebView builds shipped before inset, clamp and CSS Grid. */
+@supports not (inset:0) {
+  #wallpaper,#wallpaper:before,#wallpaper:after,#modal,.shade,.zoom,.viewport .grid,.glider,.leaving{top:0;right:0;bottom:0;left:0}
+  #wallpaper:before{left:-11px;right:-11px}
+  .brand img,.search svg,.rowName .icon,.identity .icon,.code,.skin .mini,.option svg{margin-right:9px}
+  .bar>*+*,.swatches>*+*{margin-left:5px}
+  .tile .icon{margin-bottom:6px}
+}
+@supports not (width:clamp(1px,2vw,3px)) {
+  #store{--pad:15px;--safe:9px}
+  #store.setup{background:linear-gradient(145deg,#faf9ff,#e5e1ff)}
+  .welcome,.sheet{width:100%;max-width:520px}
+  .intro{margin-bottom:24px}
+  .intro img{width:76px;margin:0 auto 12px}
+  .intro b{font-size:25px;font-weight:bold}
+  .selection h1{font-size:23px}
+  .lang,.skin{width:100%;background:white;margin:5px auto}
+  .skin .mini{width:82px;height:80px;padding:8px}
+  .tabs button{padding:0 10px}
+  .glassBody{padding:4px 12px 0}
+  .grid{--i:48px}
+  .label{font-size:12px}
+  .glass .tabs,.glass .search,.bar,.pane{background:rgba(38,28,97,.26)}
+  .bar{--i:35px;padding:9px}
+  #modal,.leaving{background:rgba(13,7,38,.41)}
+  #progress,#notice{background:#191633}
+}
+@supports not (display:grid) {
+  .tool,.code,.icon,.flag,.dot,nav button span{display:inline-flex;align-items:center;justify-content:center}
+  .mini.dock,.grid{display:flex;flex-wrap:wrap;align-content:flex-start}
+  .mini.dock i{width:14px;height:14px;margin:3px}
+  .mini.desk i{display:block;margin-bottom:2px}
+  .grid .tile{width:calc(100% / var(--cols));height:calc(100% / var(--rows))}
+  .motionChoices button{width:100%;margin-bottom:5px}
+  nav{justify-content:space-around}
+}

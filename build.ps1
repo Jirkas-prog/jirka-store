@@ -66,8 +66,7 @@ try {
         if (!$AndroidSdk) { $AndroidSdk = $env:ANDROID_HOME }
         if (!$AndroidSdk -and (Test-Path -LiteralPath 'C:\Program Files (x86)\Android\android-sdk')) { $AndroidSdk = 'C:\Program Files (x86)\Android\android-sdk' }
         if (!$JavaSdk) { $JavaSdk = $env:JAVA_HOME }
-        if (!$JavaSdk -and (Test-Path -LiteralPath 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.8.101-hotspot')) { $JavaSdk = 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.8.101-hotspot' }
-        if (!$AndroidSdk -or !$JavaSdk) { throw 'Specify -AndroidSdk and -JavaSdk (JDK 17).' }
+        if (!$AndroidSdk -or !$JavaSdk) { throw 'Specify -AndroidSdk and -JavaSdk (Android SDK 36, JDK 21).' }
         dotnet build 'src\Store.Android\Store.Android.csproj' -c Release "-p:AndroidSdkDirectory=$AndroidSdk" "-p:JavaSdkDirectory=$JavaSdk" --nologo
         if ($LASTEXITCODE) { throw 'Android build failed.' }
         & (Join-Path $PSScriptRoot 'tools\Sign-Android.ps1') -AndroidSdk $AndroidSdk -JavaSdk $JavaSdk

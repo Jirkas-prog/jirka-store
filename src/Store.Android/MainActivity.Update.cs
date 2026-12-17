@@ -15,6 +15,17 @@ public sealed partial class MainActivity
     StoreApp? pendingOffer, awaitingPermission, awaitingInstaller;
     long permissionDeadline;
 
+    bool InstallSourceAllowed =>
+        !OperatingSystem.IsAndroidVersionAtLeast(26) || PackageManager!.CanRequestPackageInstalls();
+
+    void ShowInstallRestriction()
+    {
+        pendingProgress = L.InstallRestricted;
+        if (foreground && !destroyed && !IsFinishing)
+            new AlertDialog.Builder(this)!.SetTitle("Jirka Store")!.SetMessage(pendingProgress)!
+                .SetPositiveButton("OK", (_, _) => { })!.Show();
+    }
+
     bool CanUpdateStore(StoreApp app)
     {
         if (!Current(app) || !StoreUpdate.IsOfficial(app, loadedSource)) return false;
@@ -31,7 +42,7 @@ public sealed partial class MainActivity
         var dialog = new AlertDialog.Builder(this)!
             .SetTitle(L.UpdateTitle)!
             .SetMessage(message)!
-            .SetPositiveButton(L.Update, async (_, _) => await InstallConfirmedUpdate(app))!
+            .SetPositiveButton(L.Update, async (_, _) => await InstallConfirmedPackage(app))!
             .SetNegativeButton(L.Later, (_, _) => { })!
             .Create()!;
         dialog.DismissEvent += (_, _) => { if (ReferenceEquals(updateDialog, dialog)) updateDialog = null; };
@@ -40,14 +51,15 @@ public sealed partial class MainActivity
         prefs.Edit()!.PutLong(OfferedCode, app.VersionCode)!.Apply();
     }
 
-    async Task InstallConfirmedUpdate(StoreApp app)
+    async Task InstallConfirmedPackage(StoreApp app)
     {
-        if (!foreground || destroyed || busy || !CanUpdateStore(app)) return;
+        if (!foreground || destroyed || busy || !Current(app)) return;
+        if (app.PackageName == PackageName && !CanUpdateStore(app)) return;
         try { await Install(app); }
         catch (Exception ex)
         {
             awaitingPermission = null;
-            pendingProgress = L.UpdateFailed + " " + ErrorText(ex);
+            pendingProgress = (app.PackageName == PackageName ? L.UpdateFailed + " " : "") + ErrorText(ex);
             if (foreground && !destroyed && !IsFinishing)
                 new AlertDialog.Builder(this)!.SetTitle("Jirka Store")!.SetMessage(pendingProgress)!
                     .SetPositiveButton("OK", (_, _) => { })!.Show();
@@ -71,12 +83,18 @@ public sealed partial class MainActivity
         if (awaitingPermission is { } approved)
         {
             awaitingPermission = null;
-            if (StoreUpdate.CanResumePermission(SystemClock.ElapsedRealtime(), permissionDeadline,
-                PackageManager!.CanRequestPackageInstalls()) && CanUpdateStore(approved))
-                _ = InstallConfirmedUpdate(approved);
+            bool allowed = InstallSourceAllowed;
+            if (!allowed)
+            {
+                ShowInstallRestriction();
+                return;
+            }
+            if (StoreUpdate.CanResumePermission(SystemClock.ElapsedRealtime(), permissionDeadline, allowed)
+                && Current(approved))
+                _ = InstallConfirmedPackage(approved);
             else
             {
-                pendingProgress = L.NotStarted;
+                pendingProgress = approved.PackageName == PackageName ? L.NotStarted : L.Cancelled;
                 Evaluate(PhoneBridge.Notice(pendingProgress));
             }
             return;
@@ -93,8 +111,8 @@ public sealed partial class MainActivity
         using var info = PackageManager!.GetPackageInfo(StoreUpdate.Package, PackageInfoFlags.MetaData)!;
         var prefs = GetPreferences(FileCreationMode.Private)!;
         long seen = prefs.GetLong("store-last-opened", 0);
-        if (seen >= info.LongVersionCode) return;
-        prefs.Edit()!.PutLong("store-last-opened", info.LongVersionCode)!.Apply();
+        if (seen >= PackageVersion(info)) return;
+        prefs.Edit()!.PutLong("store-last-opened", PackageVersion(info))!.Apply();
         if (seen > 0 || info.LastUpdateTime > info.FirstInstallTime)
             Toast.MakeText(this, L.Updated(info.VersionName), ToastLength.Long)!.Show();
     }

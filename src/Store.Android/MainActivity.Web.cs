@@ -18,7 +18,8 @@ public sealed partial class MainActivity
     BackHandler? backHandler;
     bool backPending;
     bool lastReducedMotion;
-    static bool PrefersReducedMotion => !ValueAnimator.AreAnimatorsEnabled();
+    static bool PrefersReducedMotion => OperatingSystem.IsAndroidVersionAtLeast(26)
+        && !ValueAnimator.AreAnimatorsEnabled();
 
     void CreateLocalPage()
     {
@@ -50,22 +51,46 @@ public sealed partial class MainActivity
         }
         string html = PhoneBridge.Compose(file => System.Text.Encoding.UTF8.GetString(Asset(file)), Asset);
         page.SetWebViewClient(new LocalClient(this, html));
-        SetContentView(page);
+        if (OperatingSystem.IsAndroidVersionAtLeast(35))
+        {
+            // Android 15+ draws edge to edge. Reserve the actual system bars, cutout and keyboard.
+            var frame = new global::Android.Widget.FrameLayout(this);
+            frame.SetOnApplyWindowInsetsListener(new SafeArea());
+            frame.AddView(page);
+            SetContentView(frame);
+        }
+        else SetContentView(page);
         // PhoneWindow needs its DecorView before it can return an insets controller.
         ApplyBars();
         page.LoadDataWithBaseURL(PhoneBridge.Origin, html, "text/html", "UTF-8", PhoneBridge.Origin);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("android35.0")]
+    sealed class SafeArea : Java.Lang.Object, View.IOnApplyWindowInsetsListener
+    {
+        public WindowInsets OnApplyWindowInsets(View view, WindowInsets insets)
+        {
+            var edges = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout() | WindowInsets.Type.Ime());
+            view.SetPadding(edges.Left, edges.Top, edges.Right, edges.Bottom);
+            return insets;
+        }
     }
 
     void ApplyBars()
     {
         bool light = skin == "desk";
         var color = light ? Color.Rgb(241, 242, 248) : Color.Rgb(69, 49, 142);
-        Window!.SetStatusBarColor(color);
-        Window.SetNavigationBarColor(color);
+        if (OperatingSystem.IsAndroidVersionAtLeast(35))
+            Window!.DecorView.SetBackgroundColor(color);
+        else
+        {
+            Window!.SetStatusBarColor(color);
+            Window.SetNavigationBarColor(color);
+        }
         if (OperatingSystem.IsAndroidVersionAtLeast(30))
         {
             // Let the framework reserve space for system bars and resize the page for the keyboard.
-            Window.SetDecorFitsSystemWindows(true);
+            if (!OperatingSystem.IsAndroidVersionAtLeast(35)) Window.SetDecorFitsSystemWindows(true);
             const int lightBars = 8 | 16; // APPEARANCE_LIGHT_STATUS_BARS and APPEARANCE_LIGHT_NAVIGATION_BARS
             Window.InsetsController?.SetSystemBarsAppearance(light ? lightBars : 0, lightBars);
         }
@@ -73,7 +98,8 @@ public sealed partial class MainActivity
         {
 #pragma warning disable CS0618, CA1422
             Window.DecorView.SystemUiVisibility = light
-                ? (StatusBarVisibility)(SystemUiFlags.LightStatusBar | SystemUiFlags.LightNavigationBar) : 0;
+                ? (StatusBarVisibility)(SystemUiFlags.LightStatusBar |
+                    (OperatingSystem.IsAndroidVersionAtLeast(26) ? SystemUiFlags.LightNavigationBar : 0)) : 0;
 #pragma warning restore CS0618, CA1422
         }
     }

@@ -42,8 +42,9 @@ internal static class PhoneText
         "The update signature differs from the installed app signature. The update was stopped.");
     internal static string AllowStore => T("Povolte instalace z Jirka Store a vraťte se do obchodu.",
         "Allow installs from Jirka Store, then return to the store.");
-    internal static string AllowApps => T("Povolte instalace z Jirka Store, vraťte se a znovu klepněte na Instalovat.",
-        "Allow installs from Jirka Store, return here and tap Install again.");
+    internal static string InstallRestricted => T(
+        "Android instalaci nepovolil. Zkontrolujte oprávnění k instalaci z tohoto zdroje a případná omezení správce zařízení. Na Samsungu může instalaci blokovat také Automatické blokování.",
+        "Android did not allow installation. Check the install permission for this source and any device policies. Samsung Auto Blocker can also prevent installation.");
     internal static string Preparing => T("Připravuji stažení…", "Preparing download…");
     internal static string KeepOpen => T("Instalaci spusťte znovu s otevřeným obchodem.", "Keep the store open and start the installation again.");
     internal static string ConfirmUpdate => T("Potvrďte aktualizaci v Androidu. Pak případně klepněte na „Otevřít“ nebo na ikonu Jirka Store.",

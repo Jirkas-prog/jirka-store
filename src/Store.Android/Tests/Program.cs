@@ -100,6 +100,7 @@ Check(PhoneBridge.IsEmbeddedImageOrFont("data:image/png;base64,AA==") &&
 Check(PhoneBridge.IsBootstrap(PhoneBridge.Origin) && PhoneBridge.IsBootstrap("data:text/html;charset=utf-8,") &&
     !PhoneBridge.IsBootstrap("https://store.invalid.example.org/") && !PhoneBridge.IsBootstrap("https://store.invalid/other") &&
     !PhoneBridge.IsBootstrap(null) && !PhoneBridge.IsBootstrap("file:///index.html"), "App-supplied main document only");
+Check(StoreUpdate.IsUpgrade(6, 7) && !StoreUpdate.IsUpgrade(7, 7), "Android 1.0.5 to 1.0.6");
 const string special = "Město 'A' & \"B\" </script>\u2028\n";
 Check(StoreUpdate.IsUpgrade(5, 6) && !StoreUpdate.IsUpgrade(6, 6), "Android 1.0.4 to 1.0.5");
 foreach (var style in new[] { "flow", "cards", "cube", "wave" })

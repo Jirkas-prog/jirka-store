@@ -2,6 +2,8 @@
 (() => {
 'use strict';
 const byId = id => document.getElementById(id);
+// The original Android 7 WebView exposes array-like, non-iterable DOM collections.
+const selectAll = (node,selector) => Array.from(node.querySelectorAll(selector));
 const root = byId('store'), view = byId('view'), modal = byId('modal');
 const wall = ['%%WALL0%%','%%WALL1%%','%%WALL2%%'].map(x => 'data:image/jpeg;base64,' + x);
 const mark = 'data:image/png;base64,%%MARK%%';
@@ -41,7 +43,8 @@ function animate(node,frames,ms,curve=ease) {
   return node.animate(frames,{duration:ms,easing:curve});
 }
 function setMotion() {
-  root.toggleAttribute('data-static',reduced());
+  if(reduced())root.setAttribute('data-static','');
+  else root.removeAttribute('data-static');
   if(!reduced())return;
   if (root.getAnimations)root.getAnimations({subtree:true}).forEach(a=>a.cancel());
   if (slide)finishSlide(slide.goal);
@@ -233,7 +236,7 @@ function sheet(title,body,cls='') {
     animate(panel,[{transform:'translateY(44px) scale(.98)',opacity:.35},{transform:'none',opacity:1}],280);
     animate(modal,[{backgroundColor:'rgba(13,7,38,0)'},{backgroundColor:'rgba(13,7,38,.41)'}],205);
   } else if(focused) {
-    const target=[...panel.querySelectorAll('button')].find(b=>b.dataset.cmd===focused);
+    const target=selectAll(panel,'button').find(b=>b.dataset.cmd===focused);
     (target||panel.querySelector('.close')).focus({preventScroll:true});
   }
 }
@@ -306,7 +309,7 @@ function closeSheet(from='none') {
     copy.className='leaving';
     copy.setAttribute('aria-hidden','true');copy.inert=true;
     root.appendChild(copy);copy.appendChild(panel);
-    panel.querySelectorAll('[data-cmd],[id]').forEach(n=>{n.removeAttribute('data-cmd');n.removeAttribute('id');});
+    selectAll(panel,'[data-cmd],[id]').forEach(n=>{n.removeAttribute('data-cmd');n.removeAttribute('id');});
     animate(panel,[{transform:from},{transform:'translateY(102%)'}],215,'cubic-bezier(.36,0,.7,.5)');
     const fade=animate(copy,[{opacity:1},{opacity:0}],205);
     fade.onfinish=fade.oncancel=()=>copy.remove();
@@ -359,7 +362,7 @@ function glideSelection(oldBox,node) {
   highlight.className='glider';
   const color=getComputedStyle(node).backgroundColor;
   highlight.style.background=color;
-  node.style.backgroundColor='transparent';node.prepend(highlight);
+  node.style.backgroundColor='transparent';node.insertBefore(highlight,node.firstChild);
   const line=animate(highlight,[{transform:'translateX('+(oldBox.left-box.left)+'px) scaleX('+(oldBox.width/box.width)+')'},{transform:'none'}],250);
   const clear=()=>{highlight.remove();node.style.removeProperty('background-color');};
   if(line)line.onfinish=line.oncancel=clear;else clear();
@@ -412,9 +415,9 @@ window.storeProgress = (text,running) => {
     el.classList.toggle('measured',done!==null);
     el.style.setProperty('--done',done===null?'34%':clamp(done,0,100)+'%');
   }
-  document.querySelectorAll('.status').forEach(e=>e.textContent=status);
+  selectAll(document,'.status').forEach(e=>e.textContent=status);
   if(changed) {
-    document.querySelectorAll('[data-cmd^="install:"],[data-cmd="refresh"],[data-cmd="apply"],[data-cmd="default"],.switch [data-cmd^="language:"]').forEach(b=>b.disabled=busy);
+    selectAll(document,'[data-cmd^="install:"],[data-cmd="refresh"],[data-cmd="apply"],[data-cmd="default"],.switch [data-cmd^="language:"]').forEach(b=>b.disabled=busy);
     if(!busy && status && ready()) { if(!apps.length)paint(true);window.storeNotice(status); }
   }
 };
@@ -452,7 +455,7 @@ window.storeState = data => {
   if(lastFavorite&&prevFavorites.has(lastFavorite)!==favorites.has(lastFavorite)) {
     const id=lastFavorite,added=favorites.has(id);
     lastFavorite='';
-    const target=[...(dialog?modal:view).querySelectorAll('[data-cmd]')].find(b=>b.dataset.cmd==='favorite:'+id);
+    const target=selectAll((dialog?modal:view),'[data-cmd]').find(b=>b.dataset.cmd==='favorite:'+id);
     if(target)animate(target.querySelector('svg'),[{transform:'scale(.65)'},{transform:'scale(1.34)',offset:.42},{transform:'scale(1)'}],280);
     const a=item(id);
     if(a)window.storeNotice(a.name+' · '+(added?t('Přidáno do oblíbených','Added to favorites'):t('Odebráno z oblíbených','Removed from favorites')),1550);
@@ -475,7 +478,7 @@ window.storeMedia = (id,iconData,shotData) => {
   const a=item(id);if(!a)return;
   media.set(id,m);
   if (m.icon&&!a.self) {
-    document.querySelectorAll('[data-img]').forEach(node=>{
+    selectAll(document,'[data-img]').forEach(node=>{
       if(node.dataset.img!==id)return;
       const flag=node.querySelector('.flag');
       const img=new Image();img.alt='';img.src=m.icon;node.textContent='';node.appendChild(img);
@@ -547,7 +550,7 @@ function beginSlide() {
   if(!box)return null;
   const front=box.firstElementChild;
   return slide={box,front,style:model.motionStyle||'flow',width:Math.max(1,box.clientWidth),size:metrics(),rows:filtered(),
-    count:pageCount(),dots:[...view.querySelectorAll('.pages .dot')],progress:0,
+    count:pageCount(),dots:selectAll(view,'.pages .dot'),progress:0,
     dir:0,to:page,goal:0,back:null};
 }
 function neighbor(s,dir,index) {
@@ -561,7 +564,7 @@ function neighbor(s,dir,index) {
   s.back=s.box.lastElementChild;
   s.back.setAttribute('aria-hidden','true');
   s.back.inert=true;
-  s.back.querySelectorAll('button').forEach(b=>b.tabIndex=-1);
+  selectAll(s.back,'button').forEach(b=>b.tabIndex=-1);
 }
 function positionPages(s,p) {
   const {front:a, back:b, dir:d, width:w}=s;
@@ -624,7 +627,7 @@ function resetMovement() {
     if(slide.back)slide.back.remove();
     slide.front.removeAttribute('style');
     if(slide.style==='wave') {
-      for(const tile of slide.front.children) {
+      for(const tile of Array.from(slide.front.children)) {
         tile.style.removeProperty('transform');
         tile.style.removeProperty('transition');
       }
@@ -651,7 +654,7 @@ function finishSlide(commit) {
     s.front.remove();
     s.front=s.back;s.back=null;
     s.front.inert=false;s.front.removeAttribute('aria-hidden');
-    s.front.querySelectorAll('button').forEach(b=>b.removeAttribute('tabindex'));
+    selectAll(s.front,'button').forEach(b=>b.removeAttribute('tabindex'));
     if(keyboard)s.front.querySelector('button').focus({preventScroll:true});
     s.dots.forEach((d,i)=>{
       d.classList.toggle('active',i===page);
@@ -801,6 +804,21 @@ root.addEventListener('pointerdown',startGesture);
 window.addEventListener('pointermove',moveGesture,{passive:true});
 window.addEventListener('pointerup',e=>endGesture(e));
 window.addEventListener('pointercancel',e=>endGesture(e,true));
+// The first Android 7 WebView predates Pointer Events. Share the same swipe logic.
+if(!window.PointerEvent){
+  const finger = touch => ({pointerId:touch.identifier,button:0,isPrimary:true,
+    target:touch.target,clientX:touch.clientX,clientY:touch.clientY});
+  root.addEventListener('touchstart',e=>{
+    if(e.touches.length===1)startGesture(finger(e.touches[0]));
+    else endGesture(null,true);
+  },{passive:true});
+  window.addEventListener('touchmove',e=>{
+    if(drag && e.touches.length===1)moveGesture(finger(e.touches[0]));
+    if(drag && drag.locked && e.cancelable)e.preventDefault();
+  },{passive:false});
+  window.addEventListener('touchend',e=>endGesture(finger(e.changedTouches[0])));
+  window.addEventListener('touchcancel',()=>endGesture(null,true));
+}
 window.addEventListener('blur',()=>endGesture(null,true));
 root.addEventListener('dragstart',e=>{if(e.target.closest('button'))e.preventDefault();});
 root.addEventListener('click',e=>{
