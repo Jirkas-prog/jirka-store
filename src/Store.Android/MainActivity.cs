@@ -39,6 +39,8 @@ public sealed partial class MainActivity : Activity
         tick = () =>
         {
             if (destroyed || !foreground || !started || !pageReady) return;
+            // Reuse the foreground tick for live system changes. Do not start a second timer.
+            if (lastReducedMotion != PrefersReducedMotion) Render();
             if (pendingProgress != shownProgress) Progress();
             if (!busy && updateDialog == null && confirmation == null && source == CatalogIO.DesktopSource
                 && SystemClock.ElapsedRealtime() >= nextCheck) _ = Refresh();

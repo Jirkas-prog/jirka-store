@@ -8,7 +8,7 @@ namespace Jirka.Store.AndroidApp;
 internal sealed record AppCard(string Id, string Name, string Description, string Kind, string Version,
     string Installed, bool Update, bool Self, bool Repository, string Icon = "", string Shot = "");
 internal sealed record PageState(string Lang, string Skin, int Wall, string[] Favorites, string Source,
-    string Version, List<AppCard> Apps);
+    string Version, List<AppCard> Apps, bool ReduceMotion, string MotionStyle);
 internal readonly record struct PageCommand(string Name, string Value);
 
 internal static class PhoneBridge
@@ -17,6 +17,8 @@ internal static class PhoneBridge
     const string Prefix = "jirkastore://ui/";
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     internal static bool IsId(string? value) => value != null && Regex.IsMatch(value, @"\A[a-z][a-z0-9-]{0,63}\z");
+    internal static bool IsMotionStyle(string? value) => value is "flow" or "cards" or "cube" or "wave";
+    internal static string RestoreMotionStyle(string? saved) => IsMotionStyle(saved) ? saved! : "flow";
     internal static bool IsSkin(string? value) => value is "dock" or "desk";
     internal static bool IsBootstrap(string? value) => value == Origin ||
         value?.StartsWith("data:text/html;", StringComparison.OrdinalIgnoreCase) == true ||
@@ -45,6 +47,7 @@ internal static class PhoneBridge
         {
             "language" => PhoneText.Supported(value),
             "skin" => IsSkin(value),
+            "motionStyle" => IsMotionStyle(value),
             "wall" => value is "0" or "1" or "2",
             "favorite" or "install" or "open" or "project" => IsId(value),
             "source" => IsHttps(value) && !value.Contains('#'),

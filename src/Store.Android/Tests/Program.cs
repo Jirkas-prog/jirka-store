@@ -82,6 +82,7 @@ foreach (var (name, value) in new (string, string)[] {
 foreach (string raw in new[] {
     "https://store.invalid/", "https://example.org/", "file:///test", "jirkastore://other/exit", "jirkastore://ui.evil/exit",
     prefix + "other?value=test", prefix + "exit?value=yes", prefix + "wall?value=3", prefix + "skin?value=light",
+    prefix + "reduceMotion?value=false", prefix + "motion?value=1",
     prefix + "language?value=CS", prefix + "open?value=", prefix + "install?value=app&other=1", prefix + "favorite?value=bad.Id",
     prefix + "install?value=../file", prefix + "refresh?value=a", prefix + "source?value=https://example.org",
     prefix + "source?value=%ZZ", prefix + "open?value=a%0A", prefix + "project?value=a%23frag",
@@ -100,10 +101,33 @@ Check(PhoneBridge.IsBootstrap(PhoneBridge.Origin) && PhoneBridge.IsBootstrap("da
     !PhoneBridge.IsBootstrap("https://store.invalid.example.org/") && !PhoneBridge.IsBootstrap("https://store.invalid/other") &&
     !PhoneBridge.IsBootstrap(null) && !PhoneBridge.IsBootstrap("file:///index.html"), "App-supplied main document only");
 const string special = "Město 'A' & \"B\" </script>\u2028\n";
-var message = PhoneBridge.State(new PageState("cs", "desk", 1, ["sample"], CatalogIO.DesktopSource, "1.0.4",
-    [new AppCard("sample", special, special, "apk", "2.3.4", "1.0.0", true, false, true)]));
+Check(StoreUpdate.IsUpgrade(5, 6) && !StoreUpdate.IsUpgrade(6, 6), "Android 1.0.4 to 1.0.5");
+foreach (var style in new[] { "flow", "cards", "cube", "wave" })
+{
+    Check(PhoneBridge.TryParse(prefix + "motionStyle?value=" + style, out var cmd) &&
+        cmd.Name == "motionStyle" && PhoneBridge.RestoreMotionStyle(cmd.Value) == style, "Remember " + style);
+}
+foreach (var invalid in new[] { "", "Flow", "spin", "cube%20", "wave%00", "cards&value=cube" })
+    Check(!PhoneBridge.TryParse(prefix + "motionStyle?value=" + invalid, out _) &&
+        PhoneBridge.RestoreMotionStyle(invalid) == "flow", "Reject invalid motion style");
+Check(PhoneBridge.RestoreMotionStyle(null) == "flow", "Default motion on upgrade");
+var state = new PageState("cs", "desk", 1, ["sample"], CatalogIO.DesktopSource, "1.0.5",
+    [new AppCard("sample", special, special, "apk", "2.3.4", "1.0.0", true, false, true)], ReduceMotion: false, MotionStyle: "cube");
+var message = PhoneBridge.State(state);
 Check(!message.Contains('<') && !message.Contains('\n') && !message.Contains('\u2028'), "Metadata serialized as escaped JSON");
 using var document = JsonDocument.Parse(message["window.storeState(".Length..^1]);
+foreach (bool reduced in new[] { false, true, false })
+{
+    var changed = PhoneBridge.State(state with { ReduceMotion = reduced });
+    using var payload = JsonDocument.Parse(changed["window.storeState(".Length..^1]);
+    Check(payload.RootElement.GetProperty("motionStyle").GetString() == "cube", "Keep motion choice even when reduced");
+    Check(payload.RootElement.GetProperty("reduceMotion").GetBoolean() == reduced, "System motion preference is a boolean");
+    Check(payload.RootElement.GetProperty("apps").GetRawText() == document.RootElement.GetProperty("apps").GetRawText(),
+        "Motion changes preserve app information");
+}
+var setup = PhoneBridge.State(state with { Lang = "", Skin = "", Apps = [], ReduceMotion = true });
+using var setupDocument = JsonDocument.Parse(setup["window.storeState(".Length..^1]);
+Check(setupDocument.RootElement.GetProperty("reduceMotion").GetBoolean(), "Reduced motion also applies before setup");
 var card = document.RootElement.GetProperty("apps")[0];
 Check(card.GetProperty("name").GetString() == special && card.GetProperty("update").GetBoolean() &&
     card.GetProperty("repository").GetBoolean() && !card.TryGetProperty("url", out _) && !card.TryGetProperty("packageName", out _),

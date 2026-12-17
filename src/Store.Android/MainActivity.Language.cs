@@ -9,6 +9,7 @@ public sealed partial class MainActivity
 {
     string language = "", skin = "";
     int wall;
+    string motionStyle = "flow";
     HashSet<string> favorites = new(StringComparer.Ordinal);
     ISharedPreferences Settings => GetSharedPreferences(L.Preferences, FileCreationMode.Private)!;
     bool Configured => L.Supported(language) && PhoneBridge.IsSkin(skin);
@@ -28,6 +29,7 @@ public sealed partial class MainActivity
         // A migrated profile might have a layout but no language. The page asks
         // for language first, then resumes the saved layout without overwriting it.
         skin = PhoneBridge.IsSkin(selected) ? selected! : "";
+        motionStyle = PhoneBridge.RestoreMotionStyle(Settings.GetString("motionStyle", null));
         wall = Math.Clamp(Settings.GetInt("wall", 0), 0, 2);
         favorites = new HashSet<string>((Settings.GetStringSet("favorites", null) ?? Array.Empty<string>())
             .Where(PhoneBridge.IsId), StringComparer.Ordinal);
@@ -49,6 +51,10 @@ public sealed partial class MainActivity
                 skin = command.Value;
                 edit.PutString("skin", skin);
                 ApplyBars();
+                break;
+            case "motionStyle":
+                motionStyle = command.Value;
+                edit.PutString("motionStyle", motionStyle);
                 break;
             case "wall":
                 wall = command.Value[0] - '0';

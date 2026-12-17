@@ -1,3 +1,4 @@
+using Android.Animation;
 using Android.App;
 using Android.Content;
 using Android.Graphics;
@@ -16,6 +17,8 @@ public sealed partial class MainActivity
     AlertDialog? confirmation;
     BackHandler? backHandler;
     bool backPending;
+    bool lastReducedMotion;
+    static bool PrefersReducedMotion => !ValueAnimator.AreAnimatorsEnabled();
 
     void CreateLocalPage()
     {
@@ -170,8 +173,10 @@ public sealed partial class MainActivity
                     !string.IsNullOrEmpty(item.Repository)));
             }
         }
+        // EnterStore also renders on resume, including after a trip to system settings.
+        lastReducedMotion = PrefersReducedMotion;
         Evaluate(PhoneBridge.State(new PageState(language, skin, wall, favorites.Order().ToArray(),
-            source, version, apps)));
+            source, version, apps, lastReducedMotion, motionStyle)));
         Progress();
         SendPictures();
     }
@@ -189,7 +194,7 @@ public sealed partial class MainActivity
                 return;
             }
             if (!Configured || !started || awaitingPermission != null) return;
-            if (command.Name == "wall") { StorePreference(command); return; }
+            if (command.Name is "wall" or "motionStyle") { StorePreference(command); return; }
             if (command.Name == "favorite" && catalog.Apps.Any(a => a.Id == command.Value && Visible(a)))
             { StorePreference(command); return; }
             if (busy) { Evaluate(PhoneBridge.Notice(L.Wait)); return; }
