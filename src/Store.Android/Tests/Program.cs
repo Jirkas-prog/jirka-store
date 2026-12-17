@@ -43,6 +43,10 @@ foreach (string language in new[] { "en", "cs", "en" })
     Check(L.UpdateQuestion(sample.Version).Contains(english ? "Download and install Jirka Store 2.3.4?" : "nainstalovat Jirka Store 2.3.4?"), "Confirmation version");
     Check(L.Version(sample.Version) == (english ? "Version 2.3.4" : "Verze 2.3.4") && L.Updated(sample.Version).Contains("2.3.4"), "Version labels");
     Check(L.Failure(new InvalidDataException(L.SignerMismatch)) == L.SignerMismatch, "Signature error");
+    Check(L.InstallerResult(5, 5) == (english ? "Installation complete." : "Instalace dokončena."), "Installer accepted");
+    Check(L.InstallerResult(4, 5).Contains(english ? "hasn't been confirmed" : "není potvrzena"), "Installer dismissed");
+    Check(L.InstallerResult(0, 5) == L.InstallerResult(4, 5), "No false success on canceled first install");
+    Check(L.InstallerResult(6, 5) == L.InstallerResult(5, 5), "A newer version is already present");
     Check(L.Failure(new IOException("raw")).Contains(english ? "storage" : "volné místo"), "Local storage error");
     Check(L.Failure(new HttpRequestException("raw")).Contains(english ? "connection" : "připojení"), "Download error");
     Check(!L.Failure(new Exception("raw")).Contains("raw"), "Do not expose framework diagnostics");
@@ -51,6 +55,13 @@ foreach (string language in new[] { "en", "cs", "en" })
 using var seed = Assembly.GetExecutingAssembly().GetManifestResourceStream("catalog.json")!;
 var mobile = JsonSerializer.Deserialize<Catalog>(seed, CatalogIO.Json)!.Apps.Where(a => a.Category == "android").ToList();
 Check(mobile.Count > 0, "Default catalog contains Android apps");
+var store = mobile.Single(a => a.Id == "jirka-store-android");
+Check(StoreUpdate.IsOfficial(store, CatalogIO.DesktopSource), "Official offline Store entry");
+Check(!StoreUpdate.IsOfficial(store, "https://example.org/catalog.json"), "No self-update from a custom feed");
+Check(StoreUpdate.IsUpgrade(4, 5) && !StoreUpdate.IsUpgrade(5, 4) && !StoreUpdate.IsUpgrade(5, 5) &&
+      !StoreUpdate.IsUpgrade(0, 5), "1.0.3 to 1.0.4 is an upgrade, never downgrade or reinstall");
+Check(StoreUpdate.CanResumePermission(10, 20, true) && !StoreUpdate.CanResumePermission(10, 20, false) &&
+      !StoreUpdate.CanResumePermission(21, 20, true), "Do not repeat a denied or expired installation");
 foreach (var app in mobile)
 {
     StoreText.Language = "cs";
@@ -89,7 +100,7 @@ Check(PhoneBridge.IsBootstrap(PhoneBridge.Origin) && PhoneBridge.IsBootstrap("da
     !PhoneBridge.IsBootstrap("https://store.invalid.example.org/") && !PhoneBridge.IsBootstrap("https://store.invalid/other") &&
     !PhoneBridge.IsBootstrap(null) && !PhoneBridge.IsBootstrap("file:///index.html"), "App-supplied main document only");
 const string special = "Město 'A' & \"B\" </script>\u2028\n";
-var message = PhoneBridge.State(new PageState("cs", "desk", 1, ["sample"], CatalogIO.DesktopSource, "1.0.3",
+var message = PhoneBridge.State(new PageState("cs", "desk", 1, ["sample"], CatalogIO.DesktopSource, "1.0.4",
     [new AppCard("sample", special, special, "apk", "2.3.4", "1.0.0", true, false, true)]));
 Check(!message.Contains('<') && !message.Contains('\n') && !message.Contains('\u2028'), "Metadata serialized as escaped JSON");
 using var document = JsonDocument.Parse(message["window.storeState(".Length..^1]);

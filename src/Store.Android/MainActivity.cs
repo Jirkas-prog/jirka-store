@@ -68,7 +68,7 @@ public sealed partial class MainActivity : Activity
             NotifyInstalledVersion();
             _ = Refresh(startup: true);
         }
-        else { Render(); ResumeStoreUpdate(); }
+        else { ResumeStoreUpdate(); Render(); }
         timer.RemoveCallbacksAndMessages(null);
         timer.Post(tick);
     }
@@ -306,7 +306,9 @@ public sealed partial class MainActivity : Activity
             intent.SetDataAndType(uri, "application/vnd.android.package-archive");
             intent.AddFlags(ActivityFlags.GrantReadUriPermission);
             intent.ClipData = ClipData.NewRawUri("APK", uri);
-            StartActivity(intent); handedToAndroid = true;
+            StartActivity(intent);
+            handedToAndroid = true;
+            awaitingInstaller = app;
             pendingProgress = self ? L.ConfirmUpdate : L.ConfirmInstall;
         }
         catch (OperationCanceledException) { pendingProgress = L.Cancelled; }

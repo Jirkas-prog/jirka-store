@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="192" android:viewportHeight="192">
+  <group android:translateX="32" android:translateY="32">
+    <path android:pathData="M45,51v-9a19,19 0,0 1,38 0v9" android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <!-- A transparent check remains visible when the launcher tints this layer. -->
+    <path android:fillType="evenOdd" android:fillColor="#FFFFFF"
+        android:pathData="M37,44h54q6,0 7,7l4,40q1,14 -13,14H39q-14,0 -13,-14l4,-40q1,-7 7,-7Z M44.3,77.7a5.25,5.25 0,0 1,7.4 -7.4l7.1,7.1 18.3,-20a5.25,5.25 0,0 1,7.8 7.2l-22,24a5.25,5.25 0,0 1,-7.6 0.1Z" />
+  </group>
+</vector>

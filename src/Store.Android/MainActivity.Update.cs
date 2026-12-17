@@ -12,14 +12,13 @@ public sealed partial class MainActivity
 {
     const string OfferedCode = "store-update-offered";
     AlertDialog? updateDialog;
-    StoreApp? pendingOffer, awaitingPermission;
+    StoreApp? pendingOffer, awaitingPermission, awaitingInstaller;
     long permissionDeadline;
 
     bool CanUpdateStore(StoreApp app)
     {
         if (!Current(app) || !StoreUpdate.IsOfficial(app, loadedSource)) return false;
-        long installed = InstalledVersion(app, out _);
-        return installed > 0 && installed < app.VersionCode;
+        return StoreUpdate.IsUpgrade(InstalledVersion(app, out _), app.VersionCode);
     }
 
     void OfferStoreUpdate(StoreApp app, bool manual)
@@ -58,15 +57,28 @@ public sealed partial class MainActivity
     void ResumeStoreUpdate()
     {
         if (!foreground || destroyed || busy || IsFinishing || confirmation != null) return;
+        // ACTION_VIEW has no reliable success result. Query the installed version
+        // on return and never retry a canceled request.
+        if (awaitingInstaller is { } sent)
+        {
+            awaitingInstaller = null;
+            pendingProgress = L.InstallerResult(InstalledVersion(sent, out _), sent.VersionCode);
+            Evaluate(PhoneBridge.Notice(pendingProgress));
+            return;
+        }
         // Only resume a recent, explicitly approved request in this activity.
         // Never reconstruct an installation from disk after process death.
         if (awaitingPermission is { } approved)
         {
             awaitingPermission = null;
-            if (SystemClock.ElapsedRealtime() <= permissionDeadline && PackageManager!.CanRequestPackageInstalls())
+            if (StoreUpdate.CanResumePermission(SystemClock.ElapsedRealtime(), permissionDeadline,
+                PackageManager!.CanRequestPackageInstalls()) && CanUpdateStore(approved))
                 _ = InstallConfirmedUpdate(approved);
             else
+            {
                 pendingProgress = L.NotStarted;
+                Evaluate(PhoneBridge.Notice(pendingProgress));
+            }
             return;
         }
         if (pendingOffer is { } offer)

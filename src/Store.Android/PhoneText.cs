@@ -50,6 +50,10 @@ internal static class PhoneText
         "Confirm the update in Android. Then tap Open or the Jirka Store icon if needed.");
     internal static string ConfirmInstall => T("Balíček ověřen. Dokončete instalaci v systémovém dialogu Androidu.",
         "Package verified. Finish installing in the Android system dialog.");
+    internal static string InstallerResult(long installed, long requested) => installed >= requested && requested > 0
+        ? T("Instalace dokončena.", "Installation complete.")
+        : T("Instalace zatím není potvrzena. Stav najdete na kartě aplikace.",
+            "Installation hasn't been confirmed yet. Check the app card for its status.");
     internal static string Cancelled => T("Stahování zrušeno.", "Download canceled.");
     internal static string UpdateTitle => T("Nová verze Jirka Store", "New version of Jirka Store");
     internal static string Later => T("Později", "Later");

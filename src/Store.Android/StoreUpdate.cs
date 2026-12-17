@@ -8,6 +8,9 @@ internal static class StoreUpdate
     internal const string Package = "cz.jirkas.store";
     const string Project = "https://github.com/Jirkas-prog/jirka-store";
 
+    internal static bool IsUpgrade(long installed, long offered) => installed > 0 && offered > installed;
+    internal static bool CanResumePermission(long now, long deadline, bool allowed) => allowed && now <= deadline;
+
     internal static bool IsOfficial(StoreApp app, string source) =>
         source == CatalogIO.DesktopSource && app.Id == "jirka-store-android" &&
         app.Kind == "apk" && app.Category == "android" && app.PackageName == Package &&

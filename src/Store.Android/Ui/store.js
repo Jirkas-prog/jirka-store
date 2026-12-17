@@ -24,8 +24,8 @@ const paths = {
 const svg = key => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 const escape = text => String(text == null ? '' : text).replace(/[&<>"']/g, ch =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-const button = (cmd,body,cls='',label='',disabled=false) =>
-  `<button type="button" class="${cls}" data-cmd="${escape(cmd)}" ${label?'aria-label="'+escape(label)+'"':''} ${disabled?'disabled':''}>${body}</button>`;
+const button = (cmd,body,cls='',label='',disabled=false,pressed=null) =>
+  `<button type="button" class="${cls}" data-cmd="${escape(cmd)}" ${label?'aria-label="'+escape(label)+'"':''} ${disabled?'disabled':''} ${pressed===null?'':'aria-pressed="'+pressed+'"'}>${body}</button>`;
 const tool = (cmd,img,label,cls='') => button(cmd,svg(img),'tool '+cls,label);
 const send = (command,value='') => { location.href = 'jirkastore://ui/'+command+'?value='+encodeURIComponent(value); };
 let model = {lang:'',skin:'',wall:0,version:'',apps:[],favorites:[]};
@@ -222,7 +222,7 @@ function detail() {
 }
 function settings() {
   const h=titles();
-  const pair=(key,values,selected)=>'<div class="switch">'+values.map(([id,text])=>button(key+':'+id,text,selected===id?'selected':'','',busy&&key==='language')).join('')+'</div>';
+  const pair=(key,values,selected)=>'<div class="switch">'+values.map(([id,text])=>button(key+':'+id,text,selected===id?'selected':'','',busy&&key==='language',selected===id)).join('')+'</div>';
   const opt=(cmd,img,text)=>button(cmd,svg(img)+text+svg('next'),'option');
   const swatches=wall.map((uri,i)=>button('wall:'+i,'<img alt="" src="'+uri+'">'+(i===model.wall?svg('check'):''),i===model.wall?'on':'',
     [t('Polární záře','Aurora'),t('Laguna','Lagoon'),t('Meruňka','Apricot')][i])).join('');
@@ -279,7 +279,7 @@ window.storeProgress = (text,running) => {
   const el=byId('progress');
   el.hidden=!busy||!ready();
   if(!el.hidden) {
-    if(!el.firstElementChild)el.innerHTML='<span></span>'+tool('cancel','close',t('Zrušit','Cancel'));
+    if(!el.firstElementChild || changed)el.innerHTML='<span></span>'+tool('cancel','close',t('Zrušit','Cancel'));
     el.firstElementChild.textContent=status||t('Načítám…','Loading…');
   }
   document.querySelectorAll('.status').forEach(e=>e.textContent=status);
@@ -292,6 +292,11 @@ window.storeProgress = (text,running) => {
 
 window.storeState = data => {
   const prior=model;
+  if(prior.lang!==data.lang) {
+    window.storeNotice('');
+    byId('progress').textContent='';
+    status='';
+  }
   if(prior.source!==data.source)media.clear();
   model=data;apps=data.apps||[];favorites=new Set(data.favorites||[]);
   const valid=new Set(apps.map(a=>a.id));

@@ -25,7 +25,9 @@ public sealed partial class MainActivity
     {
         if (RestoreLanguage(this)) language = StoreText.Language;
         string? selected = Settings.GetString("skin", null);
-        skin = language.Length != 0 && PhoneBridge.IsSkin(selected) ? selected! : "";
+        // A migrated profile might have a layout but no language. The page asks
+        // for language first, then resumes the saved layout without overwriting it.
+        skin = PhoneBridge.IsSkin(selected) ? selected! : "";
         wall = Math.Clamp(Settings.GetInt("wall", 0), 0, 2);
         favorites = new HashSet<string>((Settings.GetStringSet("favorites", null) ?? Array.Empty<string>())
             .Where(PhoneBridge.IsId), StringComparer.Ordinal);

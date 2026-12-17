@@ -1,0 +1,4 @@
+<resources>
+  <!-- Keep the original complete artwork for clients that read the unqualified icon. -->
+  <item name="store_launcher" type="mipmap">@drawable/store_icon</item>
+</resources>
