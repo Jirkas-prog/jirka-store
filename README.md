@@ -1,14 +1,14 @@
 # Jirka Store
 
-[Česky](README.cs.md) · [Choose your device](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.md) · [Releases](https://github.com/Jirkas-prog/jirka-store/releases) · [Browse the catalog](catalog/desktop.json)
+[Choose your device](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.md) · [Releases](https://github.com/Jirkas-prog/jirka-store/releases) · [Browse the catalog](catalog/desktop.json)
 
 Browse desktop apps, Home Assistant add-ons, Android packages and ESP32 tools on Windows, Linux and macOS. On phones and tablets, the Store lists Android apps only.
 
-On first launch, choose **English** or **Čeština**, then [pick a layout](docs/previews/welcome.png). After an upgrade, the Store asks for a language if you haven’t saved one yet. Change either choice in **Settings** on any device. Your favorites stay saved.
+On first launch, choose **English** or **Czech**, then [pick a layout](docs/previews/welcome.png). After an upgrade, the Store asks for a language if you haven’t saved one yet. Change either choice in **Settings** on any device. Your favorites stay saved.
 
 ## On desktop
 
-| [Dock · Dok](docs/previews/windows.png) | [Workspace · Pracovní stůl](docs/previews/desk.png) |
+| [Dock](docs/previews/windows.png) | [Workspace](docs/previews/desk.png) |
 | --- | --- |
 | [![Dock with platform filters, app icons and a favorites bar](docs/previews/windows.png)](docs/previews/windows.png) | [![Workspace with categories, a list of apps and a preview pane](docs/previews/desk.png)](docs/previews/desk.png) |
 | Pin favorites with the heart, switch pages with the arrow keys and choose one of three wallpapers. | Select a platform on the left. Move through the list with the arrow keys to see details on the right. |
@@ -58,7 +58,7 @@ The Store refreshes at startup and roughly every 30 minutes while open. Android 
 
 ### Publish a listing
 
-Use the [Store manifest](jirka-store.json), [WorkFlow Media](https://github.com/Jirkas-prog/workflow-media/blob/main/jirka-store.json), [Home Assistant add-ons](https://github.com/Jirkas-prog/home-assistant-addons/blob/main/jirka-store.json) or [Termux Zephyr](https://github.com/Jirkas-prog/termux-zephyr-android/blob/main/jirka-store.json) as a template. Keep the required Czech `name` and `description`. Add English text in `nameEn` and `descriptionEn` on the same entry. Both languages share one ID, version and set of links.
+Use the [Store manifest](jirka-store.json), [WorkFlow Media](https://github.com/Jirkas-prog/workflow-media/blob/main/jirka-store.json), [Home Assistant add-ons](https://github.com/Jirkas-prog/home-assistant-addons/blob/main/jirka-store.json) or [Termux Zephyr](https://github.com/Jirkas-prog/termux-zephyr-android/blob/main/jirka-store.json) as a template. Keep the required Czech `name` and `description`. Add English text in `nameEn` and `descriptionEn` on the same entry. Both languages share one ID, version and set of links. Replace the placeholder in `description` with the Czech text before publishing.
 
 ```json
 {
@@ -71,7 +71,7 @@ Use the [Store manifest](jirka-store.json), [WorkFlow Media](https://github.com/
       "category": "pc",
       "version": "0.21.0",
       "kind": "link",
-      "description": "Přidejte do FreeCADu pás karet, strom modelu a časovou osu. Doplněk vyžaduje samostatnou instalaci FreeCADu.",
+      "description": "<Czech translation of descriptionEn>",
       "descriptionEn": "Add a ribbon, a model tree and a timeline to an existing FreeCAD installation.",
       "repository": "https://github.com/Jirkas-prog/freecad-fusion",
       "installUrl": "https://github.com/Jirkas-prog/freecad-fusion#readme",

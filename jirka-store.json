@@ -21,15 +21,16 @@
     {
       "id": "esphome-installer",
       "name": "ESPHome Web",
+      "nameEn": "ESPHome Web",
       "category": "esp32",
       "version": "0.0.0",
       "kind": "esp-web",
       "description": "Připojte desku přes USB a nahrajte firmware z podporovaného prohlížeče. Vyberte soubor určený pro vaši desku.",
+      "descriptionEn": "Connect your board over USB and flash firmware in a supported browser. Choose the file for your specific board.",
       "repository": "https://github.com/esphome/esp-web-tools",
       "installUrl": "https://web.esphome.io/",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/preview.jpg",
-      "descriptionEn": "Connect your board over USB and flash firmware in a supported browser. Choose the file for your specific board."
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/preview.jpg"
     },
     {
       "id": "jirka-store-windows",
@@ -76,12 +77,13 @@
     {
       "id": "wifi-scope",
       "name": "WiFi Scope",
+      "nameEn": "WiFi Scope",
       "category": "pc",
       "version": "1.1.0",
       "kind": "draft",
       "description": "Diagnostika okolních sítí Wi-Fi, síly signálu a síťového adaptéru. Veřejný balíček zatím není k dispozici.",
-      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/wifi-scope/icon.png",
-      "descriptionEn": "Inspect nearby Wi-Fi networks, signal strength and your wireless adapter. A public package is not yet available."
+      "descriptionEn": "Inspect nearby Wi-Fi networks, signal strength and your wireless adapter. A public package is not yet available.",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/wifi-scope/icon.png"
     },
     {
       "id": "esp32-s3-ukoly",

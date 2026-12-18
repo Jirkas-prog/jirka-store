@@ -17,7 +17,9 @@
       "installUrl": "https://github.com/Jirkas-prog/workflow-media/releases/tag/v0.8.7",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/workflow-media/main/store/workflow-media/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/workflow-media/main/store/workflow-media/preview.jpg",
-      "sourceRepo": "workflow-media"
+      "sourceRepo": "workflow-media",
+      "nameEn": "WorkFlow Media",
+      "descriptionEn": "Queue video downloads, organize your library and play saved files in a portable app for 64-bit Windows."
     },
     {
       "id": "cooltakt",
@@ -26,16 +28,18 @@
       "description": "Hlídejte teplotu procesoru a baterie. Výkon notebooku můžete přizpůsobit tomu, jak se právě zahřívá. Zkušební verze pro Windows x64.",
       "version": "0.2.1",
       "kind": "link",
-      "url": "https://github.com/Jirkas-prog/workflow-teploty/releases/download/v0.2.1/CoolTakt-Windows-x64.exe",
+      "url": "https://github.com/Jirkas-prog/workflow-thermal-control/releases/download/v0.2.1/CoolTakt-Windows-x64.exe",
       "sha256": "632ad98eb8a8b63b6ea19564519b23f37e520e5e2e74ed08c25a81caca779e2d",
       "entryPoint": "CoolTakt-Windows-x64.exe",
-      "repository": "https://github.com/Jirkas-prog/workflow-teploty",
+      "repository": "https://github.com/Jirkas-prog/workflow-thermal-control",
       "packageName": "",
       "versionCode": 0,
-      "installUrl": "https://github.com/Jirkas-prog/workflow-teploty/releases/tag/v0.2.1",
-      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/workflow-teploty/main/store/cooltakt/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/workflow-teploty/main/store/cooltakt/preview.jpg",
-      "sourceRepo": "workflow-teploty"
+      "installUrl": "https://github.com/Jirkas-prog/workflow-thermal-control/releases/tag/v0.2.1",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/workflow-thermal-control/main/store/cooltakt/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/workflow-thermal-control/main/store/cooltakt/preview.jpg",
+      "sourceRepo": "workflow-thermal-control",
+      "nameEn": "CoolTakt",
+      "descriptionEn": "Monitor CPU and battery temperatures and adjust laptop performance as it heats up. Preview for 64-bit Windows."
     },
     {
       "id": "immich-windows",
@@ -73,7 +77,9 @@
       "installUrl": "https://github.com/Jirkas-prog/freecad-fusion#readme",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-fusion/main/store/freecad-fusion/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-fusion/main/store/freecad-fusion/preview.jpg",
-      "sourceRepo": "freecad-fusion"
+      "sourceRepo": "freecad-fusion",
+      "nameEn": "FreeCAD Fusion",
+      "descriptionEn": "Add a ribbon, model tree and timeline to FreeCAD. Install FreeCAD separately before adding FusionFlow."
     },
     {
       "id": "oleaf-ha",
@@ -131,7 +137,9 @@
       "installUrl": "https://my.home-assistant.io/redirect/supervisor_app/?app=2d715885_knowledge_atlas_v5&repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/home-assistant-addons/main/store/knowledge-atlas-ha/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/home-assistant-addons/main/store/knowledge-atlas-ha/preview.jpg",
-      "sourceRepo": "home-assistant-addons"
+      "sourceRepo": "home-assistant-addons",
+      "nameEn": "Knowledge Atlas",
+      "descriptionEn": "Connect notes, tasks and projects on an interactive map. Switch between a 2D overview and a 3D view."
     },
     {
       "id": "fakturocel-ha",
@@ -149,7 +157,9 @@
       "installUrl": "https://my.home-assistant.io/redirect/supervisor_app/?app=2d715885_fakturocel&repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/home-assistant-addons/main/store/fakturocel-ha/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/home-assistant-addons/main/store/fakturocel-ha/preview.jpg",
-      "sourceRepo": "home-assistant-addons"
+      "sourceRepo": "home-assistant-addons",
+      "nameEn": "Fakturocel",
+      "descriptionEn": "Create quotes and invoices from your own templates, export documents to PDF and back up your data."
     },
     {
       "id": "video-tunnel-ha",
@@ -347,7 +357,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-android/main/store/freecad-android/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/freecad-android/main/store/freecad-android/preview.jpg",
-      "sourceRepo": "freecad-android"
+      "sourceRepo": "freecad-android",
+      "nameEn": "FreeCAD FusionFlow",
+      "descriptionEn": "Try offline CAD modeling on a tablet running Android 10 or later. The 0.1.0-alpha.2 download is about 150 MB."
     },
     {
       "id": "zephyr-termux",
@@ -406,7 +418,8 @@
       "installUrl": "https://web.esphome.io/",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/esphome-installer/preview.jpg",
-      "sourceRepo": "jirka-store"
+      "sourceRepo": "jirka-store",
+      "nameEn": "ESPHome Web"
     },
     {
       "id": "jirka-store-windows",
@@ -485,7 +498,8 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/wifi-scope/icon.png",
       "screenshotUrl": "",
-      "sourceRepo": "jirka-store"
+      "sourceRepo": "jirka-store",
+      "nameEn": "WiFi Scope"
     },
     {
       "id": "esp32-s3-ukoly",
@@ -512,20 +526,20 @@
       "name": "ESP Termostat",
       "category": "esp32",
       "description": "Experimentální dvojice řídicích jednotek s vlastními teplotními sondami a místní volbou češtiny nebo angličtiny. Zdrojový firmware pro T-Display, ESP32-C3 a ESP32-C6; ruční sestavení a uvedení do provozu.",
-      "nameEn": "ESP Termostat",
+      "nameEn": "ESP Thermostat",
       "descriptionEn": "Experimental pair of controllers with independent temperature probes and a local Czech or English interface. Source firmware for T-Display, ESP32-C3 and ESP32-C6; manual build and commissioning required.",
       "version": "0.1.1",
       "kind": "link",
       "url": "",
       "sha256": "",
       "entryPoint": "",
-      "repository": "https://github.com/Jirkas-prog/esp-termostat",
+      "repository": "https://github.com/Jirkas-prog/esp-thermostat",
       "packageName": "",
       "versionCode": 0,
-      "installUrl": "https://github.com/Jirkas-prog/esp-termostat#build-and-setup",
-      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-termostat/main/store/esp-termostat/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-termostat/main/store/esp-termostat/preview-0.1.1.jpg",
-      "sourceRepo": "esp-termostat"
+      "installUrl": "https://github.com/Jirkas-prog/esp-thermostat#build-and-setup",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-thermostat/main/store/esp-termostat/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-thermostat/main/store/esp-termostat/preview-0.1.1.jpg",
+      "sourceRepo": "esp-thermostat"
     },
     {
       "id": "vanocni-svetylka",
@@ -543,7 +557,9 @@
       "installUrl": "https://github.com/Jirkas-prog/esp-christmas-lights#build-install-and-verify",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-christmas-lights/main/store/vanocni-svetylka/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-christmas-lights/main/store/vanocni-svetylka/preview.jpg",
-      "sourceRepo": "esp-christmas-lights"
+      "sourceRepo": "esp-christmas-lights",
+      "nameEn": "ESP Christmas Lights",
+      "descriptionEn": "Control a two-wire LED string from a web browser or over MQTT. Adjust brightness, choose effects and set a schedule."
     },
     {
       "id": "cadcraft",
@@ -561,7 +577,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/cadcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/cadcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "CADCraft",
+      "descriptionEn": "Draft technical drawings and model objects in 2D and 3D. Community build 0.9.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "craft-hub",
@@ -579,7 +597,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/craft-hub/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/craft-hub/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "Craft Hub",
+      "descriptionEn": "Install, update and launch all the creative apps in the suite. Community build 1.0.2. Android 10 or later on any supported architecture."
     },
     {
       "id": "deckcraft",
@@ -597,7 +617,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/deckcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/deckcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "DeckCraft",
+      "descriptionEn": "Create and present slide decks. Community build 0.8.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "designcraft",
@@ -615,7 +637,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/designcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/designcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "DesignCraft",
+      "descriptionEn": "Design multi-page publications and typeset documents. Community build 0.9.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "esp-desk-buddy",
@@ -633,7 +657,9 @@
       "installUrl": "https://github.com/Jirkas-prog/esp-desk-buddy#build-and-configure",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-desk-buddy/main/store/esp-desk-buddy/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-desk-buddy/main/store/esp-desk-buddy/preview.jpg",
-      "sourceRepo": "esp-desk-buddy"
+      "sourceRepo": "esp-desk-buddy",
+      "nameEn": "ESP Desk Buddy",
+      "descriptionEn": "A round touchscreen companion with animated eyes, a clock, Bluetooth presence detection and voice control through Home Assistant Assist."
     },
     {
       "id": "esp-lora-chat",
@@ -651,27 +677,29 @@
       "installUrl": "https://github.com/Jirkas-prog/esp-lora-chat#build-and-configuration",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-lora-chat/main/store/esp-lora-chat/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-lora-chat/main/store/esp-lora-chat/preview.jpg",
-      "sourceRepo": "esp-lora-chat"
+      "sourceRepo": "esp-lora-chat",
+      "nameEn": "ESP LoRa Chat",
+      "descriptionEn": "Exchange messages and files between two LoRa radio nodes without an internet connection."
     },
     {
       "id": "esp-termostat-solo",
       "name": "ESP Termostat Solo",
       "category": "esp32",
       "description": "Jediná deska TTGO T-Display se dvěma sondami, webovým přehledem a MQTT. Samostatná volba češtiny nebo angličtiny pro web a LCD. Zdrojový firmware; ruční sestavení, první instalace a následné OTA.",
-      "nameEn": "ESP Termostat Solo",
+      "nameEn": "ESP Thermostat Solo",
       "descriptionEn": "A single TTGO T-Display with two probes, a web dashboard and MQTT. Independent Czech or English choices for the web and LCD. Source firmware; manual build and initial installation, then OTA updates.",
       "version": "0.8.8",
       "kind": "link",
       "url": "",
       "sha256": "",
       "entryPoint": "",
-      "repository": "https://github.com/Jirkas-prog/esp-termostat-solo",
+      "repository": "https://github.com/Jirkas-prog/esp-thermostat-solo",
       "packageName": "",
       "versionCode": 0,
-      "installUrl": "https://github.com/Jirkas-prog/esp-termostat-solo#build-and-setup",
-      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-termostat-solo/main/store/esp-termostat-solo/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-termostat-solo/main/store/esp-termostat-solo/preview-0.8.8.jpg",
-      "sourceRepo": "esp-termostat-solo"
+      "installUrl": "https://github.com/Jirkas-prog/esp-thermostat-solo#build-and-setup",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-thermostat-solo/main/store/esp-termostat-solo/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/esp-thermostat-solo/main/store/esp-termostat-solo/preview-0.8.8.jpg",
+      "sourceRepo": "esp-thermostat-solo"
     },
     {
       "id": "effectcraft",
@@ -689,7 +717,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/effectcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/effectcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "EffectCraft",
+      "descriptionEn": "Create motion graphics and visual effects. Community build 0.12.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "filmcraft",
@@ -707,7 +737,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/filmcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/filmcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "FilmCraft",
+      "descriptionEn": "Edit video clips on a timeline. Community build 0.9.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "gridcraft",
@@ -725,7 +757,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/gridcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/gridcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "GridCraft",
+      "descriptionEn": "Build spreadsheets, run calculations and analyze data. Community build 0.8.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "irrem",
@@ -803,7 +837,9 @@
       "installUrl": "https://my.home-assistant.io/redirect/supervisor_app/?app=2d715885_knowledge_atlas_dev&repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/home-assistant-addons/main/store/knowledge-atlas-dev-ha/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/home-assistant-addons/main/store/knowledge-atlas-dev-ha/preview.jpg",
-      "sourceRepo": "home-assistant-addons"
+      "sourceRepo": "home-assistant-addons",
+      "nameEn": "Knowledge Atlas Dev",
+      "descriptionEn": "Test new Knowledge Atlas features with separate storage. Use the stable edition for everyday work."
     },
     {
       "id": "lightcraft",
@@ -821,7 +857,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/lightcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/lightcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "LightCraft",
+      "descriptionEn": "Develop RAW photos and organize a photo library. Community build 0.9.2-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "pdfcraft",
@@ -839,7 +877,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/pdfcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/pdfcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "PdfCraft",
+      "descriptionEn": "Read and edit PDF documents. Community build 0.9.2-tablet2. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "photocraft",
@@ -857,7 +897,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/photocraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/photocraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "PhotoCraft",
+      "descriptionEn": "Edit photos, paint and combine layers. Community build 0.10.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "soundcraft",
@@ -875,7 +917,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/soundcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/soundcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "SoundCraft",
+      "descriptionEn": "Record, edit and mix audio. Community build 0.9.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "vectorcraft",
@@ -893,7 +937,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/vectorcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/vectorcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "VectorCraft",
+      "descriptionEn": "Draw illustrations and edit vector graphics. Community build 0.13.2-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "wordcraft",
@@ -911,7 +957,9 @@
       "installUrl": "",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/wordcraft/icon.png",
       "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/artcraft_android/main/store/wordcraft/preview.jpg",
-      "sourceRepo": "artcraft_android"
+      "sourceRepo": "artcraft_android",
+      "nameEn": "WordCraft",
+      "descriptionEn": "Write and format text documents. Community build 0.8.1-touch1. Android 9 or later on ARM64 devices only."
     },
     {
       "id": "workflow-fastshare-ha",
@@ -978,20 +1026,20 @@
       "name": "Rozcestník",
       "category": "android",
       "description": "Najdi aplikaci podle názvu nebo barvy ikony. Plástve seskupí podobné ikony nebo je rozloží do barevného kruhu. Při změně jazyka zůstanou vlastní složky oddělené od kategorií se stejným názvem. V Abecedě a Dlaždicích stačí klepnout na písmeno nebo táhnout po liště. Widgety otevřou vybraný pohled. Funguje offline na Androidu 8 a novějším. Jedno APK pro telefony i tablety.",
-      "nameEn": "Rozcestník",
+      "nameEn": "App Launcher",
       "descriptionEn": "Find an app by name or icon color. Honeycomb groups similar icons or arranges them in a color wheel. When you switch languages, custom folders stay separate from categories with the same name. Tap or drag along the alphabet in A–Z or Grid. Widgets open your chosen view. Works offline on Android 8 or later. One APK for phones and tablets.",
       "version": "0.3.4",
       "kind": "apk",
-      "url": "https://github.com/Jirkas-prog/rozcestnik-android/releases/download/v0.3.4/Rozcestnik-0.3.4.apk",
+      "url": "https://github.com/Jirkas-prog/app-launcher-android/releases/download/v0.3.4/Rozcestnik-0.3.4.apk",
       "sha256": "f67b6f8d74f6efac74e964bf8910e2e05a865fe7e829f4ae7be575fb9f3d7863",
       "entryPoint": "",
-      "repository": "https://github.com/Jirkas-prog/rozcestnik-android",
+      "repository": "https://github.com/Jirkas-prog/app-launcher-android",
       "packageName": "cz.jiric.rozcestnik",
       "versionCode": 7,
       "installUrl": "",
-      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/rozcestnik-android/main/store/rozcestnik-android/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/rozcestnik-android/main/store/rozcestnik-android/preview.jpg",
-      "sourceRepo": "rozcestnik-android"
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/app-launcher-android/main/store/rozcestnik-android/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/app-launcher-android/main/store/rozcestnik-android/preview.jpg",
+      "sourceRepo": "app-launcher-android"
     }
   ]
 }

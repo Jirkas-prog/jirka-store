@@ -1,28 +1,28 @@
-# Ověření 21. října 2026
+# Verification report — October 21, 2026
 
-## Windows 1.1.0 — zdrojový fork ArtCraftu
+## Windows 1.1.0 — ArtCraft Launcher fork
 
-- Zdroj: lokální čistý klon `storytold/craft-launcher`, commit `6e7a122866591c067344687c45c92f735a1d189b`. Převzaté zdroje a licence jsou v `launcher/`, změny popisuje `launcher/FORK.md`.
-- Skutečné egui rozložení: 14 kombinací rozměrů, měřítka a světlého/tmavého vzhledu; od 520 × 360 do 1390 × 900, včetně 150% měřítka. Ověřené hranice filtrů, navigace, karet, dlouhých textů a tlačítek. Úzký pohled se posouvá svisle, tabulka má vlastní vodorovný posuvník.
-- Interakce: filtrování, hledání, tabulka a potvrzení / zrušení instalace. Tři UI testy prošly. Mřížka, tabulka a světlý vzhled byly také vizuálně zkontrolovány na snímcích ze skutečného rendereru egui.
-- Store.Core: všech 27 kontrol prošlo, včetně aktualizace, zachování staré verze, odmítnutí downgrade, kontroly SHA-256, cest v ZIP a zrušení operace.
-- Store.Host: skutečné sestavené EXE prošlo testem JSON komunikace, instalací lokálního WiFi Scope do dočasného profilu, odmítnutím stejné verze, zachováním katalogu při chybě zdroje, odmítnutím neplatného příkazu a čistým ukončením.
-- Původní Rust core: 26 testů prošlo, jeden upstream test vyžadující externí vzorek je označený jako ignorovaný.
-- Finální Rust release a samostatná instalační služba byly sestaveny. Windows ZIP má 38 003 466 bajtů, obsahuje jen veřejný katalog, EXE, engine, README a licence; SHA-256 je `4e5e13497d416167f8987ca62e54fd262847f83dcd8cd94f49cc161e86b3a6da`.
-- Finální EXE se spustilo. Snímání živého okna přes Computer Use zůstalo blokované stavem `window is minimized`; vizuální kontrola vychází z egui rendereru, nikoli ze snímku živého desktopového okna.
-- Android, fyzické ESP32 a Home Assistant se tímto Windows vydáním nemění. Android APK zůstává ve vydání 1.0.0.
+- The source came from a clean local clone of `storytold/craft-launcher` at commit `6e7a122866591c067344687c45c92f735a1d189b`. The imported source and licenses are in `launcher/`. See `launcher/FORK.md` for the changes.
+- Tests exercised the actual egui layout in 14 combinations of window size, display scale and light or dark theme. Sizes ranged from 520 × 360 to 1390 × 900 and included 150% scaling. Checks covered the bounds of filters, navigation, cards, long text and buttons. Narrow views scroll vertically, and the table has its own horizontal scrollbar.
+- Three UI tests passed, covering filtering, search, the table and confirming or canceling an installation. Images from the egui renderer were also reviewed for the grid, table and light theme.
+- All 27 Store.Core checks passed, including updates, retaining the previous version, rejecting downgrades, verifying SHA-256, checking ZIP paths and canceling operations.
+- The built Store.Host executable passed tests for JSON communication, installing the local WiFi Scope package into a temporary profile, rejecting the same version, keeping the catalog after a source error, rejecting an invalid command and shutting down cleanly.
+- The original Rust core passed 26 tests. One upstream test that requires an external fixture was marked as ignored.
+- The final Rust release and separate installation service were built. The Windows ZIP contains only the public catalog, executable, engine, README and licenses. Its size is 38,003,466 bytes and its SHA-256 is `4e5e13497d416167f8987ca62e54fd262847f83dcd8cd94f49cc161e86b3a6da`.
+- The final executable started successfully. Computer Use reported `window is minimized` and could not capture the live desktop window. Visual verification therefore relied on the egui renderer.
+- This Windows release left Android, physical ESP32 devices and Home Assistant unchanged. The Android APK remained at version 1.0.0.
 
-## Původní vydání 1.0.0
+## Original 1.0.0 release
 
-- Windows: sestavené samostatné EXE pro Windows x64 včetně runtime, nulový počet chyb a varování při kompilaci zdrojů. Otevření a vykreslení skutečného WinForms formuláře ověřeno režimem `--screenshot`.
-- Android: sestavené APK pro Android 9+, nulový počet chyb a varování při kompilaci. Samostatný stabilní RSA podpis `CN=Jirka Store`; ověřeno pomocí Android `apksigner verify`.
-- Společné jádro: 26 regresních kontrol parsování, instalace, aktualizace, zachování staré verze, odmítnutí downgrade, kontrolního součtu, úniku cest ze ZIP, chybějícího EXE, zrušení a zachování již existujícího cíle stahování; navíc validace skutečného katalogu.
-- Integrační kontrola: stažení existujícího Zephyr APK z GitHub Releases a ověření SHA-256. Jeho `packageName` a `versionCode=10002` byly ověřeny také Android `aapt` proti skutečnému APK.
-- Integrační kontrola: instalace skutečného lokálního balíčku WiFi Scope do dočasného adresáře, kontrola existence deklarovaného EXE, úklid pouze testovacího adresáře. Uživatelova běžná instalace se tím nevytváří ani nepřepisuje.
-- Inventura: 48 lokálních projektových složek, 9 Git repozitářů při vynechání výzkumných klonů, závislostí a archivů verzí. Celá inventura zůstává v ignorované složce `local`.
+- A self-contained Windows x64 executable with the runtime included built with no compilation errors or warnings. The `--screenshot` mode verified that the actual WinForms window opened and rendered.
+- The Android 9+ APK built with no compilation errors or warnings. Android `apksigner verify` confirmed the dedicated RSA signing identity `CN=Jirka Store`.
+- The shared core passed 26 regression checks covering parsing, installation, updates, retaining the previous version, rejecting downgrades, checksums, ZIP path traversal, a missing executable, cancellation and preserving an existing download destination. The actual catalog also passed validation.
+- An integration test downloaded the existing Zephyr APK from GitHub Releases and verified its SHA-256. Android `aapt` also checked the actual APK's `packageName` and `versionCode=10002`.
+- Another integration test installed the local WiFi Scope package into a temporary directory, checked that the declared executable existed and cleaned up only that test directory. It left the user's regular installation untouched.
+- The inventory counted 48 local project directories and 9 Git repositories after excluding research clones, dependencies and version archives. The full inventory stays in the ignored `local` directory.
 
-Na počítači nebyl připojený Android telefon ani spuštěný emulátor (`adb devices` bez zařízení). Interakce se systémovým Android instalátorem tedy zatím nebyla vyzkoušena na zařízení. Nebyla provedena instalace firmwaru do fyzického ESP32 ani změna v Home Assistantu. Odkazy delegují tyto kroky na odpovídající nativní nástroje.
+No Android phone was connected and no emulator was running. The `adb devices` command returned an empty list, so interaction with the Android system installer remained untested on a device. No firmware was installed on a physical ESP32, and no Home Assistant configuration was changed. The links hand those operations to the corresponding native tools.
 
-Centrální veřejný repozitář je `Jirkas-prog/jirka-store`. Ostatní projekty zůstávají ve vlastních repozitářích; součástí veřejného vydání launcheru jsou pouze jeho EXE, APK a katalog. Lokální balíček WiFi Scope zůstává pouze lokální.
+The central public repository is `Jirkas-prog/jirka-store`. Other projects stay in their own repositories. The public launcher release contains only its executable, APK and catalog. The WiFi Scope package remained local.
 
-Publikováno [zkušební vydání 1.0.0](https://github.com/Jirkas-prog/jirka-store/releases/tag/v1.0.0). Veřejný katalog byl načten bez autentizace skutečným klientem a prošel validací. SHA-256 obou balíčků vrácené GitHub Releases souhlasí s lokálními soubory. První [GitHub Actions sestavení a regresní kontroly](https://github.com/Jirkas-prog/jirka-store/actions/runs/39646457704) skončily úspěšně.
+The [1.0.0 trial release](https://github.com/Jirkas-prog/jirka-store/releases/tag/v1.0.0) was published. The actual client loaded the public catalog without authentication and validated it. The SHA-256 checksums returned by GitHub Releases for both packages matched the local files. The first [GitHub Actions build and regression checks](https://github.com/Jirkas-prog/jirka-store/actions/runs/39646457704) passed.

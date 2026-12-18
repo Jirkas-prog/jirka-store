@@ -135,6 +135,17 @@ public static class GitHubIndex
         return merged;
     }
 
+    // Only the original app ID can move from each former repository to its new address.
+    // Once migrated, an entry cannot be claimed by a repository at the old address.
+    static bool IsRenamedSource(StoreApp prior, string repo) => (prior.Id, prior.SourceRepo, repo) switch
+    {
+        ("esp-termostat", "esp-termostat", "esp-thermostat") => true,
+        ("esp-termostat-solo", "esp-termostat-solo", "esp-thermostat-solo") => true,
+        ("rozcestnik-android", "rozcestnik-android", "app-launcher-android") => true,
+        ("cooltakt", "workflow-teploty", "workflow-thermal-control") => true,
+        _ => false
+    };
+
     internal static Catalog Merge(Catalog baseline, IEnumerable<(string Repo, Catalog? Data)> sources)
     {
         var previous=baseline.Apps.ToDictionary(a=>a.Id,StringComparer.OrdinalIgnoreCase);
@@ -143,12 +154,12 @@ public static class GitHubIndex
         {
             // Reserve existing IDs for their original publishers. Retain the last good
             // rows only on transient failures, never on a deliberate manifest removal.
-            var apps=data?.Apps ?? baseline.Apps.Where(a=>a.SourceRepo==repo);
+            var apps=data?.Apps ?? baseline.Apps.Where(a=>a.SourceRepo==repo || IsRenamedSource(a,repo));
             foreach (var app in apps)
             {
                 if(previous.TryGetValue(app.Id,out var prior))
                 {
-                    if(prior.SourceRepo!="" && prior.SourceRepo!=repo) continue;
+                    if(prior.SourceRepo!="" && prior.SourceRepo!=repo && !IsRenamedSource(prior,repo)) continue;
                     if(CatalogIO.IsNewer(prior.Version,app.Version) ||
                         prior.Kind=="apk" && prior.VersionCode>app.VersionCode)
                     { current.TryAdd(prior.Id,prior);continue; }

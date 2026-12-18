@@ -72,6 +72,27 @@ internal static class IndexChecks
         var update = App("first", "1.10.0") with { IconUrl = Raw("first") + "v2.png" };
         var newer = await GitHubIndex.RefreshAsync(initial, default, Reader(("first", () => Rows(update)), ("second", () => Rows(second))));
         check(newer.Apps[0] == update with { SourceRepo = "first" } && initial.Apps[0] == verified, "refresh updates a row without mutating its baseline");
+        foreach (var (id, former, current) in new[]
+        {
+            ("cooltakt", "workflow-teploty", "workflow-thermal-control"),
+            ("esp-termostat", "esp-termostat", "esp-thermostat"),
+            ("esp-termostat-solo", "esp-termostat-solo", "esp-thermostat-solo"),
+            ("rozcestnik-android", "rozcestnik-android", "app-launcher-android")
+        })
+        {
+            var oldRow = App(former) with { Id = id, SourceRepo = former };
+            var saved = new Catalog { Apps = [oldRow] };
+            var renamed = App(current) with { Id = id };
+            var after = await GitHubIndex.RefreshAsync(saved, default, Reader((current, () => Rows(renamed))));
+            check(after.Apps.Single() == renamed with { SourceRepo = current }, id + " migrates on the first refresh");
+            var offline = GitHubIndex.Merge(saved, [(current, null)]);
+            check(offline.Apps.Single() == oldRow, id + " keeps its cache when the new source times out");
+            var rollback = GitHubIndex.Merge(after, [(former, saved)]);
+            check(rollback.Apps.Count == 0, id + " cannot be reclaimed at the old address");
+            var unrelated = new Catalog { Apps = [oldRow with { Id = "unrelated" }] };
+            var aliasConflict = GitHubIndex.Merge(unrelated, [(current, new Catalog { Apps = [renamed with { Id = "unrelated" }] })]);
+            check(aliasConflict.Apps.Count == 0, id + " migration is restricted to that ID");
+        }
         var unchanged = await GitHubIndex.RefreshAsync(newer, default, Reader(("first", () => Rows(first)), ("second", () => Rows(second))));
         check(unchanged.Apps.SequenceEqual(newer.Apps), "older releases cannot downgrade a cached row");
 
