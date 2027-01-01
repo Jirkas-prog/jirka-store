@@ -28,7 +28,7 @@ The [Lagoon artwork](assets/store-mark.png) is the source for Windows icons and 
 
 Install and update [DiskRest](https://github.com/Jirkas-prog/diskrest) from its card. Finish any disk operations and choose Exit from the DiskRest tray menu first. Updating the app does not disconnect drives.
 
-To update one closed, already installed app from the official live catalog, run `JirkaStore.exe --update-app diskrest 0.3.0` with the exact current release. This uses the same package and registration checks as the app card. It will not start a fresh installation, repair, downgrade or close a running application. Exit code 0 means the new registration was verified. Code 2 indicates invalid arguments, 3 requires a fresh official catalog, 4 means no matching upgrade, 5 indicates a failed post-install check, 3010 requests a restart and 1 indicates another error.
+To update one closed, already installed app from the official live catalog, run `JirkaStore.exe --update-app diskrest 0.3.1` with the exact current release. This uses the same package and registration checks as the app card. It will not start a fresh installation, repair, downgrade or close a running application. Exit code 0 means the new registration was verified. Code 2 indicates invalid arguments, 3 requires a fresh official catalog, 4 means no matching upgrade, 5 indicates a failed post-install check, 3010 requests a restart and 1 indicates another error.
 
 Open **⋯ → Add desktop shortcut** on an installed app's [card](docs/previews/windows-shortcut.png). The shortcut opens the app with its own icon and the same options as **Open**. The command also works on the Jirka Hub card. Repeating it keeps the existing shortcut. If a different shortcut uses the same name, Hub leaves it untouched.
 

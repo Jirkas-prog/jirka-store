@@ -188,7 +188,7 @@
       "description": "Sleduj vytížení, přenosy a zdraví disků. Odpoj a připoj datový disk z lišty Windows. Windows x64.",
       "nameEn": "DiskRest",
       "descriptionEn": "Track drive activity, transfers and health. Take data drives offline and reconnect from the system tray. Windows x64.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "kind": "link",
       "url": "",
       "sha256": "",
@@ -196,7 +196,7 @@
       "repository": "https://github.com/Jirkas-prog/diskrest",
       "packageName": "",
       "versionCode": 0,
-      "installUrl": "https://github.com/Jirkas-prog/diskrest/releases/tag/v0.3.0",
+      "installUrl": "https://github.com/Jirkas-prog/diskrest/releases/tag/v0.3.1",
       "iconUrl": "",
       "screenshotUrl": "",
       "sourceRepo": ""
