@@ -34,17 +34,17 @@
     },
     {
       "id": "jirka-store-windows",
-      "name": "Jirka Store pro Windows",
+      "name": "Jirka Hub pro Windows",
       "category": "pc",
-      "version": "2.3.0",
+      "version": "2.8.6",
       "kind": "link",
-      "description": "Přenosný obchod pro Windows 10 a 11. Vyberte si Dok nebo Pracovní stůl. Oba vzhledy sdílejí knihovnu i oblíbené aplikace. Po potvrzení se obchod sám aktualizuje a znovu spustí. Při prvním spuštění zvolte češtinu nebo angličtinu.",
+      "description": "Instaluj a aktualizuj aplikace přímo z karet. V nabídce tří teček můžeš přidat zástupce na plochu. Hub umí aktualizovat i sám sebe. Windows 10 a 11 x64.",
       "repository": "https://github.com/Jirkas-prog/jirka-store",
-      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.3.0",
+      "installUrl": "https://github.com/Jirkas-prog/jirka-store/releases/tag/v2.8.6",
       "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/icon.png",
-      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/preview.jpg",
-      "descriptionEn": "Portable app store for Windows 10 and 11. Dock and Workspace share your library and favorites. Confirm an update to install it and reopen the Store. Choose English or Czech on first launch.",
-      "nameEn": "Jirka Store for Windows"
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/jirka-store/main/store/jirka-store-windows/shortcut.jpg",
+      "descriptionEn": "Install and update apps from their cards. Open the three-dot menu to add a desktop shortcut. Hub can also update itself. Windows 10 and 11 x64.",
+      "nameEn": "Jirka Hub for Windows"
     },
     {
       "id": "jirka-store-linux",
