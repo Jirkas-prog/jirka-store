@@ -1022,7 +1022,7 @@
       "description": "Uprav mřížky na šířku i na výšku na jedné kartě. Přetahuj ikony nebo připrav profil pro odpojený monitor. Windows x64.",
       "nameEn": "Desktop Guardian",
       "descriptionEn": "Edit landscape and portrait grids on one display card. Drag icons into place or prepare a profile for a disconnected monitor. Windows x64.",
-      "version": "2.12.1",
+      "version": "2.12.3",
       "kind": "link",
       "url": "",
       "sha256": "",
@@ -1030,7 +1030,7 @@
       "repository": "https://github.com/Jirkas-prog/desktop-guardian",
       "packageName": "",
       "versionCode": 0,
-      "installUrl": "https://github.com/Jirkas-prog/desktop-guardian/releases/tag/v2.12.1",
+      "installUrl": "https://github.com/Jirkas-prog/desktop-guardian/releases/tag/v2.12.3",
       "iconUrl": "",
       "screenshotUrl": "",
       "sourceRepo": ""
