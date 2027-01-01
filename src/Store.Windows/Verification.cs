@@ -219,7 +219,7 @@ internal sealed partial class StoreWindow
         Back();Wide();
         Require(popup==null && Has("tab-all"),"Dismiss overlay");
         var managed=library.Entries.Where(e=>e.WindowsApp).ToList();
-        Require(managed.Count==5 && managed.Any(e=>e.App.Id=="jirka-launcher"),"Embedded Windows releases");
+        Require(managed.Count==6 && managed.Any(e=>e.App.Id=="diskrest") && managed.Any(e=>e.App.Id=="jirka-launcher"),"Embedded Windows releases");
         foreach(var e in managed)
         {
             Require(e.Installed=="" && !e.CanUninstall && !CanAddShortcut(e) && Has("action-"+e.App.Id),"Install button");

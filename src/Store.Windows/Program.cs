@@ -34,6 +34,12 @@ internal static class Program
         {
             if (args is ["--verify-ui", var folder]) return Verification.Run(Path.GetFullPath(folder));
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JirkaStore");
+            if (args is ["--update-app", ..])
+            {
+                if (args.Length != 3) return 2;
+                return Task.Run(() => WindowsPackage.UpdateInstalledAsync(new Library(root), args[1], args[2]))
+                    .GetAwaiter().GetResult();
+            }
             if (args is ["--download-msi", var id, var folderPath])
                 return Task.Run(() => DownloadMsiAsync(new Library(root), id, folderPath)).GetAwaiter().GetResult();
             Func<bool>? handshake=null;

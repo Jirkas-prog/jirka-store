@@ -32,6 +32,7 @@ internal sealed record WindowsPackage(string Id, string Name, string Folder, str
     [
         new("desktop-guardian", "Desktop Guardian", "DesktopGuardian", "{D4E57C17-409F-47D0-BF2E-FDFAB596DB65}", "/tray", "/stop"),
         new("laptop-power", "Laptop Power", "LaptopPower", "{CB492732-E2C1-457A-9040-404B8B7DF5A0}", "--tray", "--stop"),
+        new("diskrest", "DiskRest", "DiskRest", "{D3819577-FD05-4B44-8B66-9DE93CF49DF4}"),
         new("orca-bridge", "OrcaBridge", "OrcaBridge", "{F4C39CF2-AA9E-430D-9019-4BE2050FA40B}", Stop: "--stop", Setup: true),
         new("jirka-launcher", "Jirka Launcher", "StudioLink", "{FEA194BB-9CE6-4553-A3D6-BB94BCFB8F4A}"),
         new("webdeck", "WebDeck", "WebDeck", "{092E085C-4E58-47DB-9595-32861BB45552}", Setup: true)
@@ -59,6 +60,32 @@ internal sealed record WindowsPackage(string Id, string Name, string Folder, str
             throw new InvalidDataException(T("Tento balíček nelze spravovat.", "This package cannot be managed."));
 
     internal sealed record Registration(string Code, string Version);
+
+    // The command accepts only an existing managed product and an exact catalog version.
+    // It never takes a file, URL, command line or installation path from the caller.
+    internal static bool MatchesUpdate(Entry entry, string version, string source) =>
+        source == CatalogIO.DesktopSource && entry.WindowsApp && !entry.Broken &&
+        entry.App.Version == version && entry.Update && Match(entry.App, source) != null;
+
+    internal static async Task<int> UpdateInstalledAsync(Library library, string id, string version)
+    {
+        if (!Products.Any(p => p.Id == id) || !Version.TryParse(version, out var v) ||
+            v.Build < 0 || v.ToString(3) != version) return 2;
+        library.StartOffline();
+        if (library.Custom || library.Source != CatalogIO.DesktopSource) return 3;
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        await library.RefreshAsync(CatalogIO.DesktopSource, limit.Token);
+        if (!library.LiveOfficialRefresh || library.UsedSavedEntries) return 3;
+        var source = library.LoadedSource;
+        var entry = library.Entries.SingleOrDefault(e => e.App.Id == id);
+        if (entry == null || !MatchesUpdate(entry, version, source)) return 4;
+        var package = Require(entry, source);
+        bool restart = await package.InstallAsync(entry, source, _ => { }, limit.Token, () => { }, allowClose: false);
+        if (restart) return 3010;
+        library.Reread();
+        return library.Entries.Any(e => e.App.Id == id && e.WindowsApp && e.CanUninstall &&
+            e.Installed == version && !e.Update && !e.Broken) && File.Exists(package.Executable) ? 0 : 5;
+    }
 
     internal Registration? Registered()
     {
@@ -153,13 +180,13 @@ internal sealed record WindowsPackage(string Id, string Name, string Folder, str
     }
 
     internal Task<bool> InstallAsync(Entry entry, string source, Action<string> progress, CancellationToken ct, Action applying,
-        Action<long,long>? bytesReceived = null, Func<Task>? beforeInstall = null) =>
+        Action<long,long>? bytesReceived = null, Func<Task>? beforeInstall = null, bool allowClose = true) =>
         WithInstallerAsync(entry, source, progress, ct, async file =>
         {
             if (beforeInstall != null) await beforeInstall();
             ct.ThrowIfCancellationRequested();
             applying();
-            return await ChangeAsync(entry.Installed, entry.App.Version, file, progress, ct);
+            return await ChangeAsync(entry.Installed, entry.App.Version, file, progress, ct, allowClose);
         }, bytesReceived);
 
     internal async Task<bool> WithInstallerAsync(Entry entry, string source, Action<string> progress,
@@ -214,7 +241,7 @@ internal sealed record WindowsPackage(string Id, string Name, string Folder, str
 
     // Only the Windows Installer registration may supply an uninstall product code.
     // Once the transaction starts, let Windows complete or roll it back.
-    internal async Task<bool> ChangeAsync(string expected, string version, string? msi, Action<string> progress, CancellationToken ct)
+    internal async Task<bool> ChangeAsync(string expected, string version, string? msi, Action<string> progress, CancellationToken ct, bool allowClose = true)
     {
         bool remove = msi == null;
         var current = Registered();
@@ -230,7 +257,7 @@ internal sealed record WindowsPackage(string Id, string Name, string Folder, str
         try
         {
             if (current != null && File.Exists(Executable))
-                resume = await CloseAppAsync(expected);
+                resume = await CloseAppAsync(expected, allowClose);
             ct.ThrowIfCancellationRequested();
             if (Registered() != current) throw RegistrationError();
             List<string> args = [remove ? "/x" : "/i", msi ?? code, "/qn", "/norestart", "MSIRESTARTMANAGERCONTROL=Disable"];
@@ -257,12 +284,20 @@ internal sealed record WindowsPackage(string Id, string Name, string Folder, str
         }
     }
 
-    async Task<bool> CloseAppAsync(string version)
+    async Task<bool> CloseAppAsync(string version, bool allowClose)
     {
+        if (Id == "diskrest")
+        {
+            var helpers = Process.GetProcessesByName("diskrest-action");
+            foreach (var helper in helpers) helper.Dispose();
+            if (helpers.Length > 0) throw new IOException(T("Počkejte na dokončení operace s diskem.", "Wait for the disk operation to finish."));
+        }
         // Only ask this application's own instance to exit. Never kill a process tree.
         var candidates = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Executable));
         try
         {
+            if ((!allowClose || Id == "diskrest") && candidates.Length > 0)
+                throw new IOException(T("Nejprve zavřete aplikaci a zkuste to znovu.", "Close the app first and try again."));
             var running = candidates.Where(p =>
             {
                 try { return p.MainModule?.FileName?.Equals(Executable, StringComparison.OrdinalIgnoreCase) == true; }

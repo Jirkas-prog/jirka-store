@@ -13,7 +13,7 @@ try
     var model = new Library(qa.FullName, true);
     model.StartOffline();
     var products = model.Entries.Where(e => e.WindowsApp).ToList();
-    Require(products.Count == 5, "Expected five registered Windows packages");
+    Require(products.Count == 6 && products.Any(e => e.App.Id == "diskrest"), "Expected six registered Windows packages including DiskRest");
     var expander = model.Entries.Single(e => e.App.Id == "immich-windows");
     ShortcutChecks.Run(qa.FullName);
     Require(expander.Portable && !expander.Setup && expander.App.EntryPoint == "VideoTunnel.exe", "Direct Immich installation");
@@ -27,13 +27,21 @@ try
         const string src = CatalogIO.DesktopSource;
         Require(e.Installed == "" && !e.Setup && !e.Portable && !e.CanUninstall, "Clean state");
         var package = WindowsPackage.Require(e, src);
+        var older = e with { Installed = "0.0.1" };
+        Require(WindowsPackage.MatchesUpdate(older, a.Version, src), "Expected managed upgrade");
+        Require(!WindowsPackage.MatchesUpdate(e, a.Version, src), "No implicit first install");
+        Require(!WindowsPackage.MatchesUpdate(older with { Broken = true }, a.Version, src), "No implicit repair");
+        Require(!WindowsPackage.MatchesUpdate(older, "99.0.0", src), "Exact release required");
+        Require(!WindowsPackage.MatchesUpdate(older, a.Version, "embedded"), "No offline upgrade");
+        Require(!WindowsPackage.MatchesUpdate(older with { Installed = a.Version }, a.Version, src), "No reinstall");
+        Require(!WindowsPackage.MatchesUpdate(older with { Installed = "99.0.0" }, a.Version, src), "No downgrade");
         Require(WindowsPackage.Match(a, "https://example.org/catalog.json") == null, "Custom source accepted");
         Require(WindowsPackage.Match(a with { SourceRepo = "other" }, src) == null, "Wrong repository");
         Require(WindowsPackage.Match(a with { Url = a.Url + "?download" }, src) == null, "Wrong package");
         Require(WindowsPackage.Match(a with { Sha256 = "" }, src) == null, "Missing digest");
         Require(WindowsPackage.Match(a with { EntryPoint = "other.exe" }, src) == null, "Wrong entry point");
         Require(WindowsPackage.Match(a with { Version = "1.2.3/../../other" }, src) == null, "Invalid version");
-        Require((e with { Installed = "0.1.0" }).Update, "Older version");
+        Require((e with { Installed = "0.0.1" }).Update, "Older version");
         Require(!(e with { Installed = "99.0.0" }).Update, "Newer version");
         Require((e with { Installed = a.Version }).CanUninstall, "Uninstall");
         if (args is ["--downloads"])

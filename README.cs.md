@@ -2,7 +2,7 @@
 
 [Choose your device](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.md) · [Releases](https://github.com/Jirkas-prog/jirka-store/releases) · [Browse the catalog](catalog/desktop.json)
 
-**[Install Jirka Hub 2.8.6 for Windows x64](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaHub-Setup.exe)** · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaStore.exe) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/SHA256SUMS.txt)
+**[Install Jirka Hub 2.8.7 for Windows x64](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaHub-Setup.exe)** · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaStore.exe) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/SHA256SUMS.txt)
 
 Jirka Hub is the new name for Jirka Store on Windows. The app keeps the same data folder and executable name to preserve your favorites and preferences. Browse the Windows catalog in English or Czech and manage supported apps from their cards. The interface follows your system theme by default.
 
@@ -24,7 +24,11 @@ The [Lagoon artwork](assets/store-mark.png) is the source for Windows icons and 
 
 ## On desktop
 
-### Windows 2.8.6
+### Windows 2.8.7
+
+Install and update [DiskRest](https://github.com/Jirkas-prog/diskrest) from its card. Finish any disk operations and close DiskRest first. Updating the app does not disconnect drives.
+
+To update one closed, already installed app from the official live catalog, run `JirkaStore.exe --update-app diskrest 0.1.1` with the exact current release. This uses the same package and registration checks as the app card. It will not start a fresh installation, repair, downgrade or close a running application. Exit code 0 means the new registration was verified. Code 2 indicates invalid arguments, 3 requires a fresh official catalog, 4 means no matching upgrade, 5 indicates a failed post-install check, 3010 requests a restart and 1 indicates another error.
 
 Open **⋯ → Add desktop shortcut** on an installed app's [card](docs/previews/windows-shortcut.png). The shortcut opens the app with its own icon and the same options as **Open**. The command also works on the Jirka Hub card. Repeating it keeps the existing shortcut. If a different shortcut uses the same name, Hub leaves it untouched.
 
@@ -67,11 +71,11 @@ When you return from the installer, the Store checks the installed version. If y
 
 ## Download and run
 
-The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [Windows SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/SHA256SUMS.txt) or the [Linux and macOS checksums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt) before opening a file.
+The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [Windows SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/SHA256SUMS.txt) or the [Linux and macOS checksums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt) before opening a file.
 
 | Device | Download | First launch |
 | --- | --- | --- |
-| Windows 10 or 11 x64 | [Setup 2.8.6](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaHub-Setup.exe) · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaStore.exe) · [ZIP](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaStore-Windows-2.8.6.zip) | Run **JirkaHub-Setup.exe** to install or upgrade. |
+| Windows 10 or 11 x64 | [Setup 2.8.7](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaHub-Setup.exe) · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaStore.exe) · [ZIP](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaStore-Windows-2.8.7.zip) | Run **JirkaHub-Setup.exe** to install or upgrade. |
 | Linux x64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-x64-2.3.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
 | Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Use the same command on ARM64. |
 | Mac with Apple silicon | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Unzip and open `Jirka Store.app`. |
@@ -82,7 +86,7 @@ The desktop packages include the .NET runtime, an offline catalog and previews. 
 
 ## Manage Windows apps in Jirka Hub 2.8
 
-Select **Jirka Launcher**, **Desktop Guardian**, **Laptop Power**, **WebDeck** or **OrcaBridge** in the official Windows catalog. Click **Install** once. The Store downloads the release, verifies its SHA-256 and checks the product family, publisher and version before handing it to Windows. There is no separate setup wizard. Windows may still require system approval.
+Select **DiskRest**, **Jirka Launcher**, **Desktop Guardian**, **Laptop Power**, **WebDeck** or **OrcaBridge** in the official Windows catalog. Click **Install** once. The Store downloads the release, verifies its SHA-256 and checks the product family, publisher and version before handing it to Windows. There is no separate setup wizard. Windows may still require system approval.
 
 Open **Installed**. The Store recognizes existing Windows installations automatically. Use **Open**, **Update** or **Repair** on a card. Choose **… → Uninstall** or use **Uninstall** in the details panel. Removal starts immediately. Your settings, measurements and website projects stay on disk. To reinstall, return to **Apps** and choose **Install**.
 
