@@ -1,11 +1,11 @@
-// Regenerate the desktop and catalog icons from the master SVG using Node.js and sharp.
+// Regenerate the desktop, Android and catalog icons from the approved Lagoon PNG using Node.js and sharp.
 const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp');
 const root=path.join(__dirname,'..');
 const save=(name,data)=>fs.writeFileSync(path.join(root,name),data);
 async function build(){
- const vector=fs.readFileSync(path.join(root,'assets/store-mark.svg'));
+ const master=fs.readFileSync(path.join(root,'assets/store-mark.png'));
  const sizes=[16,20,24,32,40,48,64,96,128,256];
- const all=await Promise.all(sizes.map(size=>sharp(vector,{density:192}).resize(size,size).png().toBuffer()));
+ const all=await Promise.all(sizes.map(size=>sharp(master).resize(size,size).png().toBuffer()));
  const header=Buffer.alloc(6+sizes.length*16);
  header.writeUInt16LE(1,2);header.writeUInt16LE(sizes.length,4);
  let offset=header.length;
@@ -17,6 +17,9 @@ async function build(){
    offset+=data.length;
  });
  save('assets/store.ico',Buffer.concat([header,...all]));
+ const android='src/Store.Android/Resources/drawable-nodpi';
+ fs.mkdirSync(path.join(root,android),{recursive:true});
+ save(android+'/hub_mark.png',await sharp(master).resize(512,512).png().toBuffer());
  save('assets/store.png',all[sizes.indexOf(64)]);
  for(const platform of ['windows','linux','macos','android']){
    save('src/Store.Windows/DockAssets/icons/jirka-store-'+platform+'.png',all.at(-1));

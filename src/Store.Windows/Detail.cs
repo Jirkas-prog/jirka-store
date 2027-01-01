@@ -1,5 +1,4 @@
 using System.Drawing.Drawing2D;
-using WorkFlow;
 
 using static Jirka.Store.StoreText;
 
@@ -10,7 +9,13 @@ internal sealed partial class StoreWindow
     static int InfoWidth(int w) => Math.Clamp((int)(w*.39),330,430);
     string Guide(Entry e) => e.App.Kind switch
     {
-        _ when e==library.StoreUpdate => T("Po potvrzení se stáhne ověřené vydání. Store se sám aktualizuje a znovu otevře. Nastavení i knihovna zůstanou zachované.", "Confirm to download the verified release. Jirka Store will update and reopen automatically. Your settings and library will be preserved."),
+        _ when e.WindowsApp && e.Broken => T("Oprava ověří instalaci ve Windows a obnoví chybějící soubory.", "Repair checks the Windows installation and restores missing files."),
+        _ when e.WindowsApp && e.App.Id=="orca-bridge" => T("Instalace aktualizuje správce. Odinstalování odebere i spravovaný doplněk. Nejprve dokončete tisk a zavřete OrcaSlicer.", "Installation updates the manager. Uninstall also removes the managed plugin. Finish printing and close OrcaSlicer first."),
+        _ when e.WindowsApp && e.App.Id=="jirka-launcher" => T("Nejprve ukončete spravované relace. Odinstalování vrátí zástupce k původním aplikacím.", "Finish managed sessions first. Removal reconnects shortcuts to their original apps."),
+        _ when e.WindowsApp && e.App.Id=="webdeck" => T("Aktualizace i odinstalování zastaví náhledy. Projekty a nastavení zůstanou uložené.", "Updates and removal stop previews. Projects and preferences are kept."),
+        _ when e.WindowsApp => T("Store ověří balíček a provede instalaci na pozadí. Při odebrání zůstanou uživatelská data uložená.", "The Store verifies the package and installs it in the background. Uninstall keeps your user data."),
+        _ when OwnCard(e) && e!=library.StoreUpdate => T("Vyhledá nejnovější stabilní vydání přímo na GitHubu. Před restartem se vás Hub zeptá.", "Check GitHub directly for the latest stable release. Hub asks before restarting."),
+        _ when e==library.StoreUpdate => T("Po potvrzení se stáhne ověřené vydání. Store se sám aktualizuje a znovu otevře. Nastavení i knihovna zůstanou zachované.", "Confirm to download the verified release. Jirka Hub will update and reopen automatically. Your settings and library will be preserved."),
         "ha-addon" => T("Při prvním použití přidejte repozitář a potvrďte ho ve své domácnosti. Pak otevřete doplněk a dokončete instalaci v Home Assistantu.", "First, add the repository and confirm it in your Home Assistant instance. Then open the add-on and complete the installation there."),
         "apk" => T("Přeneste stažený soubor APK do telefonu. Instalaci potvrďte až na zařízení s Androidem.", "Transfer the downloaded APK to your Android device and confirm the installation there."),
         "esp-web" => T("Použijte prohlížeč s podporou Web Serial. Volbu zařízení a zápis firmwaru potvrdíte v prohlížeči.", "Use a browser with Web Serial support. You will select the device and confirm the firmware installation in your browser."),
@@ -25,7 +30,7 @@ internal sealed partial class StoreWindow
     int DetailHeight(Entry e,int w)
     {
         int col=InfoWidth(w);
-        return Math.Max(470+(e.App.Sha256 is {Length:64}?74:0)+ParagraphHeight(e.App.DisplayDescription,15,col-46)
+        return Math.Max(470+(e.CanUninstall?49:0)+(e.App.Sha256 is {Length:64}?74:0)+ParagraphHeight(e.App.DisplayDescription,15,col-46)
             +ParagraphHeight(e.App.DisplayName,25,col-76)+ParagraphHeight(Guide(e),14,col-46),
             (int)((w-col-20)*.69)+195);
     }
@@ -34,7 +39,7 @@ internal sealed partial class StoreWindow
         int side=InfoWidth(w), left=w-side-20;
         var a=e.App;
         var shot=new Rectangle(x,y+5,left,Math.Clamp((int)(left*.67),238,510));
-        Preview(e,shot,true,12);
+        Preview(e,shot,true,0);
         Hotspot("zoom",T("Zvětšit náhled", "Enlarge preview"),shot,()=>{zoomImage=true;Invalidate();});
         IconButton("zoomBtn",T("Zvětšit náhled", "Enlarge preview"),"\uE8A3",new(shot.Right-37,shot.Bottom+9,36,33),()=>{zoomImage=true;Invalidate();});
         string kind=a.Id is "freecad-fusion" or "freecad-android" or "jirka-store-windows" or "jirka-store-linux" or "jirka-store-macos" ? T("Snímek aplikace", "App screenshot") :
@@ -55,36 +60,43 @@ internal sealed partial class StoreWindow
         int descH=ParagraphHeight(a.DisplayDescription,15,dw);
         int guideH=ParagraphHeight(Guide(e),14,dw);
         int actions=(a.Kind=="ha-addon"?1:0)+(string.IsNullOrEmpty(a.Repository)?0:1)+(e.Installed!=""?1:0)+(e.Update?1:0);
-        int cardH=185+nameH+descH+guideH+actions*49;
-        Box(new(sx,y+5,side,cardH),Panel,14,Line);
-        Label(e.Platform+(e.Version==""?"":"   ·   "+e.Version),new(dx,ty,dw-35,25),14,Accent,true);
+        int cardH=185+nameH+descH+guideH+(actions+(e.CanUninstall?1:0))*49;
+        Box(new(sx,y+5,side,cardH),Panel,0,Line);
+        Label(e.Platform+(OwnCard(e)?"   ·   v"+WindowsUpdate.Version:e.Version==""?"":"   ·   "+e.Version),new(dx,ty,dw-35,25),14,Accent,true);
         Star(e,sx+side-51,ty-5);
         ty+=32;
         Label(a.DisplayName,new(dx-1,ty,dw,nameH),25,Ink,true,wrap:true);
         ty+=nameH+2;
-        Label(a.DisplayDescription,new(dx,ty,dw,descH),15,Ink,wrap:true);
-        ty+=descH+8;
-        Rule(Line,dx,ty,dx+dw,ty);
-        ty+=12;
         Label(e.Installed!=""?T($"Nainstalováno   ·   v{e.Installed}", $"Installed   ·   v{e.Installed}"):e.Type,new(dx,ty,dw,24),14,Ink,true);
         ty+=32;
-        Label(Guide(e),new(dx,ty,dw,guideH),14,Muted,wrap:true);
-        ty+=guideH+12;
-        Button("primary",ActionText(e),new(dx,ty,dw,41),()=>Primary(e),true,enabled:!Busy&&a.Kind!="draft");
+        var primary=new Rectangle(dx,ty,dw,41);
+        if (!DrawTransfer(e,primary))
+            Button("primary",ActionText(e),primary,()=>Primary(e),true,enabled:CanAct(e));
         ty+=49;
+        if(e.CanUninstall)
+        {
+            RemoveButton("uninstall",e,new(dx,ty,dw,41));
+            ty+=49;
+        }
         if(a.Kind=="ha-addon")
         {
             Button("repository",T("Přidat repozitář do HA", "Add repository to HA"),new(dx,ty,dw,41),()=>Open(Library.RepositoryAction(a)));
             ty+=49;
         }
-        if(e.Update)
+        Rule(Line,dx,ty+3,dx+dw,ty+3);
+        ty+=16;
+        Label(a.DisplayDescription,new(dx,ty,dw,descH),15,Ink,wrap:true);
+        ty+=descH+8;
+        Label(Guide(e),new(dx,ty,dw,guideH),14,Muted,wrap:true);
+        ty+=guideH+12;
+        if(e.Update && !e.Broken)
         {
-            Button("runOld",T("Spustit místní verzi", "Run local version"),new(dx,ty,dw,41),()=>Launch(e));
+            Button("runOld",T("Spustit místní verzi", "Run local version"),new(dx,ty,dw,41),()=>Launch(e),enabled:CanAct(e));
             ty+=49;
         }
         if(e.Installed!="")
         {
-            Button("appfolder",T("Otevřít složku aplikace", "Open app folder"),new(dx,ty,dw,41),()=>Folder(a.Id));
+            Button("appfolder",T("Otevřít složku aplikace", "Open app folder"),new(dx,ty,dw,41),()=>Folder(e));
             ty+=49;
         }
         if(!string.IsNullOrEmpty(a.Repository))
@@ -97,14 +109,28 @@ internal sealed partial class StoreWindow
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        string now=At(e.Location)?.Id??"";
+        if(scale<=0) return;
+        if(dragY>=0)
+        {
+            offset=Math.Clamp(dragOffset+(int)((long)(Logical(e.Location).Y-dragY)*limit/Math.Max(1,track.Height-thumb.Height)),0,limit);
+            Invalidate();
+            return;
+        }
+        var target=At(e.Location);
+        string now=target?.Id??"";
         if(now==hover)return;
         hover=now;
-        if(!testing) dockTip.SetToolTip(this,targets.Find(t=>t.Id==now)?.Name??"");
-        Cursor=now==""?Cursors.Default:Cursors.Hand;
+        if(!testing) tips.SetToolTip(this,now is "updates" or "settings" or "refresh" or "uninstall" or "menu-remove" or "select-results" ||
+            now.StartsWith("more-") || now.StartsWith("pick-") ? target?.Name??"" : "");
+        Cursor=now is "" or "dismiss"?Cursors.Default:Cursors.Hand;
         Invalidate();
     }
     protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hover=""; Invalidate(); }
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        if(!Capture && dragY>=0) {dragY=-1;Invalidate();}
+    }
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
@@ -112,67 +138,97 @@ internal sealed partial class StoreWindow
         if(e.Button!=MouseButtons.Left)return;
         ActiveControl=null;
         focusId="";
+        var p=Logical(e.Location);
+        if(popup==null && limit>0 && track.Contains(p))
+        {
+            if(p.Y<thumb.Top||p.Y>=thumb.Bottom) ScrollBy((p.Y<thumb.Top?-1:1)*track.Height);
+            else { dragY=p.Y;dragOffset=offset;Capture=true; }
+            return;
+        }
         down=At(e.Location)?.Id??"";
-        if(e.Clicks==2 && !choosing && Prefs.Skin=="desk" && Detail==null &&
-           down.StartsWith("card",StringComparison.Ordinal) && results.Find(a=>a.App.Id==down[4..]) is { } app)
-        { down=""; ShowEntry(app); }
     }
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
+        if(e.Button==MouseButtons.Right) { CardMenuAt(Logical(e.Location),false);return; }
+        if(e.Button==MouseButtons.Left && dragY>=0){dragY=-1;Capture=false;Invalidate();return;}
         var target=At(e.Location);
         if(e.Button==MouseButtons.Left && target!=null && target.Id==down) Act(target.Invoke);
         down="";
     }
     void ScrollBy(int delta)
     {
-        if(choosing||zoomImage||scroll.Maximum+1<=scroll.LargeChange)return;
-        scroll.Value=Math.Clamp(scroll.Value+delta,0,Math.Max(0,scroll.Maximum+1-scroll.LargeChange));
-        hover="";
+        if(popup!=null) { Dismiss(); return; }
+        if(limit==0)return;
+        offset=Math.Clamp(offset+delta,0,limit);
+        hover=focusId="";
+        Invalidate();
     }
     protected override void OnMouseWheel(MouseEventArgs e)
     {
-        if(OnDock && e.Delta!=0) Turn(-Math.Sign(e.Delta));
-        else ScrollBy(-e.Delta);
+        ScrollBy(-e.Delta);
         base.OnMouseWheel(e);
     }
+
+    void MoveCard(Keys key)
+    {
+        if(results.Count==0 || columns==0)return;
+        var index=results.FindIndex(e=>"card-"+e.App.Id==focusId);
+        if(index<0) index=offset/Row*columns;
+        else index+=key switch {Keys.Up=>-columns,Keys.Down=>columns,Keys.Left=>-1,_=>1};
+        index=Math.Clamp(index,0,results.Count-1);
+        focusId="card-"+results[index].App.Id;
+        int y=index/columns*Row;
+        if (y<offset) offset=index<columns?0:y;
+        if (y+Row>offset+track.Height) offset=Math.Min(limit,y+Row-track.Height);
+        Invalidate();
+    }
+
     protected override bool ProcessCmdKey(ref Message msg, Keys key)
     {
-        if (choosing && key is not (Keys.Escape or Keys.Tab or (Keys.Shift|Keys.Tab) or Keys.Enter or Keys.Space))
+        if (popup is { } menu)
         {
-            if(key is Keys.Left or Keys.Right)
+            if (key==Keys.Escape) { Dismiss(); return true; }
+            if (key is Keys.Up or Keys.Down or Keys.Tab or (Keys.Shift|Keys.Tab))
             {
-                focusId = PickingLanguage ? (key == Keys.Left ? "lang-en" : "lang-cs") :
-                    (key == Keys.Left ? "choose-dock" : "choose-desk");
+                int count=menu.Items.Count;
+                bool prev=key is Keys.Up or (Keys.Shift|Keys.Tab);
+                menuCursor=(menuCursor<0 ? (prev?count-1:0) : (menuCursor+(prev?-1:1)+count)%count);
+                focusId="menu-"+menu.Items[menuCursor].Key;
                 Invalidate();
                 return true;
             }
-            return base.ProcessCmdKey(ref msg,key);
-        }
-        if(OnDock && (!search.Focused||key is Keys.PageUp or Keys.PageDown))
-        {
-            if(key is Keys.Left or Keys.PageUp){ Turn(-1); return true; }
-            if(key is Keys.Right or Keys.PageDown){ Turn(1); return true; }
-            if(key is Keys.Home or Keys.End){ dockPage=key==Keys.Home?0:Math.Max(0,Pages-1);Invalidate();return true; }
-        }
-        if(!choosing && Detail==null && Prefs.Skin=="desk" && key is Keys.Up or Keys.Down)
-        { DeskMove(key==Keys.Up?-1:1); return true; }
-        if(!choosing && Detail==null && Prefs.Skin=="desk" && !search.Focused)
-        {
-            int rows=Math.Max(1,deskViewportHeight/Math.Max(1,deskRowHeight)-1);
-            if(key is Keys.Home or Keys.End or Keys.PageDown or Keys.PageUp)
+            if (key is Keys.Enter or Keys.Space)
             {
-                DeskMove(key switch { Keys.Home=>int.MinValue,Keys.End=>int.MaxValue,Keys.PageDown=>rows,_=>-rows });
+                if(menuCursor>=0) { var action=menu.Items[menuCursor].Run; Dismiss(); Act(action); }
                 return true;
             }
+            Dismiss();
         }
+        if(!settings && Detail==null && !search.Focused && key is Keys.Up or Keys.Down or Keys.Left or Keys.Right)
+        {MoveCard(key);return true;}
         switch(key)
         {
+            case Keys.Control|Keys.D1 when !settings: Navigate("all");return true;
+            case Keys.Control|Keys.D2 when !settings: Navigate("installed");return true;
+            case Keys.Control|Keys.D3 when !settings: Navigate("favorites");return true;
+            case Keys.Control|Keys.D4 when !settings: Navigate("updates");return true;
+            case Keys.Down when search.Focused && results.Count>0:
+                ActiveControl=null;MoveCard(Keys.Down);return true;
+            case Keys.Control|Keys.A when tab=="updates" && !settings && Detail==null && !search.Focused:
+                if(!Busy) SelectVisible(true);
+                return true;
+            case Keys.Apps:
+            case Keys.Shift|Keys.F10:
+                if(targets.Find(t=>t.Id==focusId) is { } focused)
+                    CardMenuAt(focused.Bounds.Location,true);
+                return true;
             case Keys.Escape: Back(); return true;
             case Keys.F5: if(!Busy)Reload(); return true;
-            case Keys.Control|Keys.D when Detail==null: ChooseSkin(); return true;
+            case Keys.Control|Keys.Oemcomma when !settings && Detail==null: Configure(); return true;
             case Keys.Control|Keys.K:
             case Keys.Control|Keys.F:
+                if(settings) FinishSettings();
                 if(zoomImage) Back();
                 if(Detail!=null) Back();
                 search.Focus();search.SelectAll();return true;
@@ -182,27 +238,25 @@ internal sealed partial class StoreWindow
                 int dir=key==Keys.Tab?1:-1;
                 int idx=targets.FindIndex(t=>t.Id==focusId);
                 int next=idx<0?(dir>0?0:targets.Count-1):idx+dir;
-                if((next<0||next>=targets.Count)&&search.Visible) { search.Focus();return true; }
+                TextBox field=settings?address:search;
+                if((next<0||next>=targets.Count)&&field.Visible) { field.Focus();focusId="";return true; }
                 ActiveControl=null;
                 focusId=targets[(next+targets.Count)%targets.Count].Id;
                 Invalidate();return true;
             case Keys.Enter:
-                if(!search.Focused && targets.Find(t=>t.Id==focusId) is { } hit) Act(hit.Invoke);
-                else if(!choosing && Detail==null && results.Count>0)
-                {
-                    if(Prefs.Skin=="desk") ShowEntry(results.Find(e=>e.App.Id==deskSelection)??results[0]);
-                    else if(search.Focused) ShowEntry(results[catalogOpen?0:dockPage*PageSize]);
-                }
+                if(address.Focused) ApplySource();
+                else if(!search.Focused && targets.Find(t=>t.Id==focusId) is { } hit) Act(hit.Invoke);
+                else if(!settings && Detail==null && results.Count>0) ShowEntry(results[0]);
                 return true;
-            case Keys.Space when !search.Focused:
+            case Keys.Space when !search.Focused && !address.Focused:
                 if(targets.Find(t=>t.Id==focusId) is { } space)Act(space.Invoke);
                 return true;
-            case Keys.PageDown: ScrollBy(scroll.LargeChange-35);return true;
-            case Keys.PageUp: ScrollBy(-scroll.LargeChange+35);return true;
-            case Keys.Down when !search.Focused: ScrollBy(65);return true;
-            case Keys.Up when !search.Focused: ScrollBy(-65);return true;
-            case Keys.Home when !search.Focused: ScrollBy(-scroll.Maximum);return true;
-            case Keys.End when !search.Focused: ScrollBy(scroll.Maximum);return true;
+            case Keys.PageDown: ScrollBy(track.Height-35);return true;
+            case Keys.PageUp: ScrollBy(-track.Height+35);return true;
+            case Keys.Down when !address.Focused: ScrollBy(65);return true;
+            case Keys.Up when !address.Focused: ScrollBy(-65);return true;
+            case Keys.Home when !search.Focused && !address.Focused: ScrollBy(-limit);return true;
+            case Keys.End when !search.Focused && !address.Focused: ScrollBy(limit);return true;
         }
         return base.ProcessCmdKey(ref msg,key);
     }
@@ -210,13 +264,13 @@ internal sealed partial class StoreWindow
     protected override AccessibleObject CreateAccessibilityInstance() => new StoreAccess(this);
     sealed class StoreAccess(StoreWindow window):ControlAccessibleObject(window)
     {
-        bool SearchVisible => !window.choosing && window.Detail == null && !window.zoomImage;
+        bool SearchVisible => window.popup==null && window.Detail == null && !window.zoomImage;
         public override int GetChildCount() => window.targets.Count + (SearchVisible ? 1 : 0);
         public override AccessibleObject? GetChild(int index)
         {
             if (SearchVisible)
             {
-                if (index == 0) return window.search.AccessibilityObject;
+                if (index == 0) return (window.settings?window.address:window.search).AccessibilityObject;
                 index--;
             }
             return index >= 0 && index < window.targets.Count ? new ItemAccess(window,window.targets[index]) : null;
@@ -224,64 +278,20 @@ internal sealed partial class StoreWindow
     }
     sealed class ItemAccess(StoreWindow window,Target target):AccessibleObject
     {
-        public override AccessibleRole Role => AccessibleRole.PushButton;
+        public override AccessibleRole Role => target.Check==null ? AccessibleRole.PushButton : AccessibleRole.CheckButton;
+        public override AccessibleStates State => AccessibleStates.Focusable |
+            (window.focusId==target.Id ? AccessibleStates.Focused : AccessibleStates.None) |
+            (target.Check switch
+            {
+                CheckState.Checked => AccessibleStates.Checked,
+                CheckState.Indeterminate => AccessibleStates.Mixed,
+                _ => AccessibleStates.None
+            });
         public override string? Name { get=>target.Name; set {} }
         public override string DefaultAction=>T("Aktivovat", "Activate");
         public override AccessibleObject Parent=>window.AccessibilityObject;
         public override Rectangle Bounds=>window.RectangleToScreen(Rectangle.Round(new RectangleF(
             target.Bounds.X*window.scale,target.Bounds.Y*window.scale,target.Bounds.Width*window.scale,target.Bounds.Height*window.scale)));
         public override void DoDefaultAction() => window.BeginInvoke(()=>window.Act(target.Invoke));
-    }
-}
-
-internal sealed class Preferences:Form
-{
-    public readonly ComboBox InterfaceLanguage=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=225,AccessibleName=T("Jazyk", "Language")};
-    public readonly ComboBox Appearance=new(){DropDownStyle=ComboBoxStyle.DropDownList,Width=225,AccessibleName=T("Vzhled obchodu", "Store layout")};
-    public readonly TextBox Address=new(){Dock=DockStyle.Fill,AccessibleName=T("Zdroj katalogu", "Catalog source")};
-    public readonly CheckBox Night=new(){Text=T("Tmavý vzhled", "Dark mode"),AutoSize=true};
-    public readonly CheckBox Drafts=new(){Text=T("Zobrazovat i připravované aplikace", "Show upcoming apps"),AutoSize=true};
-    public readonly NumericUpDown Zoom=new(){Minimum=85,Maximum=125,Increment=5,Width=85,AccessibleName=T("Měřítko v procentech", "Scale as a percentage")};
-    static FlowLayoutPanel Labeled(string text, Control field)
-    {
-        var label = Style.Label(text);
-        label.MinimumSize = new Size(146, 30);
-        label.TextAlign = ContentAlignment.MiddleLeft;
-        return Style.Actions(label, field);
-    }
-    public Preferences(Options current,Icon icon)
-    {
-        Style.Window(this,T("Nastavení obchodu", "Store settings"));
-        Icon=icon; MinimumSize=new(580,545); Size=new(670,564); MaximizeBox=false;
-        StartPosition=FormStartPosition.CenterParent;
-        Address.Text=current.Source; Night.Checked=current.Dark; Drafts.Checked=current.ShowDrafts;
-        Zoom.Value=current.Zoom;
-        InterfaceLanguage.Items.AddRange(["English","Čeština"]);
-        InterfaceLanguage.SelectedIndex=current.Language=="en" ? 0 : 1;
-        Appearance.Items.AddRange([T("Dok", "Dock"),T("Pracovní stůl", "Workspace")]);
-        Appearance.SelectedIndex=current.Skin=="desk" ? 1 : 0;
-        var panel=new TableLayoutPanel{Dock=DockStyle.Fill,Padding=new(24,18,24,14),ColumnCount=1,RowCount=11,AutoScroll=true};
-        foreach(int h in new[]{52,40,41,28,36,49,35,32,36,41,45}) panel.RowStyles.Add(new(SizeType.Absolute,h));
-        panel.ColumnStyles.Add(new(SizeType.Percent,100));
-        panel.Controls.Add(Style.Label(T("Nastavení", "Settings"),true));
-        panel.Controls.Add(Labeled(T("Jazyk", "Language"),InterfaceLanguage));
-        panel.Controls.Add(Labeled(T("Vzhled obchodu", "Store layout"),Appearance));
-        panel.Controls.Add(Style.Label(T("Zdroj katalogu · HTTPS nebo místní soubor JSON", "Catalog source · HTTPS or a local JSON file")));
-        panel.Controls.Add(Address);
-        var browse=Style.Button(T("Vybrat soubor", "Choose file"));
-        browse.Click+=(_,_)=>{using var f=new OpenFileDialog{Title=T("Vybrat katalog", "Choose catalog"),Filter=T("Katalog (*.json)|*.json", "Catalog (*.json)|*.json")};if(f.ShowDialog(this)==DialogResult.OK)Address.Text=f.FileName;};
-        var reset=Style.Button(T("Výchozí katalog", "Default catalog"));
-        reset.Click+=(_,_)=>Address.Text=CatalogIO.DesktopSource;
-        panel.Controls.Add(Style.Actions(browse,reset));
-        panel.Controls.Add(Style.Label(T("Používejte pouze zdroje, jejichž správci důvěřujete.", "Only use sources from publishers you trust.")));
-        panel.Controls.Add(Night);panel.Controls.Add(Drafts);
-        panel.Controls.Add(Labeled(T("Měřítko (%)", "Scale (%)"),Zoom));
-        var apply=Style.Button(T("Uložit", "Save"),true);apply.DialogResult=DialogResult.OK;
-        var cancel=Style.Button(T("Zrušit", "Cancel"));cancel.DialogResult=DialogResult.Cancel;
-        panel.Controls.Add(Style.Actions(apply,cancel));
-        apply.BackColor=Color.FromArgb(101,73,212);
-        BackColor=panel.BackColor=Color.FromArgb(247,247,252);
-        AcceptButton=apply;CancelButton=cancel;
-        Controls.Add(panel);
     }
 }

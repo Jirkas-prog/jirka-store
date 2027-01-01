@@ -1,96 +1,120 @@
-using System.Drawing.Drawing2D;
-
+using Microsoft.Win32;
+using System.Runtime.InteropServices;
 using static Jirka.Store.StoreText;
 
 namespace Jirka.Store.Desktop;
 
 internal sealed partial class StoreWindow
 {
-    bool choosing;
-
-    void ChooseSkin()
+    bool dark;
+    static bool SystemDark()
     {
-        if (choosing) return;
-        previousY = scroll.Value;
-        choosing = true;
-        ActiveControl = null;
-        ResetScroll();
-        UpdateResults();
-    }
-
-    void ApplySkin(string skin)
-    {
-        if (PickingLanguage || skin is not ("dock" or "desk")) return;
-        string from = Prefs.Skin;
-        Prefs.Skin = skin;
-        choosing = catalogOpen = zoomImage = false;
-        selected = "";
-        if (tab == "draft" && skin == "dock" && !Prefs.ShowDrafts) tab = "all";
-        if (from == "dock" && results.Count > 0)
-            deskSelection = results[Math.Min(results.Count-1, dockPage * PageSize)].App.Id;
-        dockPage = 0;
-        ResetScroll();
-        WriteSettings();
-        if (skin == "dock" && from == "desk")
-            dockPage = Math.Max(0,results.FindIndex(e=>e.App.Id==deskSelection)) / PageSize;
-        if (skin=="desk" && deskRowHeight>0) DeskMove(0);
-        ActiveControl = null;
-        StartUpdates();
-    }
-
-    void DrawChooser()
-    {
-        scroll.Visible=false;
-        using var bg = new LinearGradientBrush(clipArea,Prefs.Dark?C("16162B"):C("F8F8FF"),
-            Prefs.Dark?C("24203D"):C("E7E5F8"),65f);
-        g.FillRectangle(bg,clipArea);
-        int gap=24, w=Math.Min(525, Math.Min((width-108-gap)/2,(int)((height-320)*1.6)));
-        w=Math.Max(395,w);
-        int shot=w*5/8;
-        int h=shot+124;
-        int x=width/2-w-gap/2;
-        int top=Math.Max(18,(height-h-196)/2);
-        int y=top+132;
-        Label("Jirka Store",new(0,top,width,31),18,Accent,true,StringAlignment.Center);
-        Label(T("Vyberte si vzhled obchodu", "Choose your Store layout"),new(0,top+34,width,51),36,Ink,true,StringAlignment.Center);
-        Label(T("V obou najdete stejné aplikace, knihovnu i oblíbené položky.", "Both layouts share the same apps, library and favorites."),
-            new(0,top+86,width,30),16,Muted,false,StringAlignment.Center);
-
-        void Option(string key,string name,string text,int left)
+        try
         {
-            var card=new Rectangle(left,y,w,h);
-            bool active=Prefs.Skin==key;
-            bool hot=Hotspot("choose-"+key,T("Použít vzhled ", "Use layout · ")+name,card,()=>ApplySkin(key));
-            Shadow(card,21,12,6,3);
-            Box(card,Panel,21,hot||active ? Accent:Line);
-            var shotRect=new Rectangle(left+12,y+12,w-24,shot-15);
-            using var mask=Round(shotRect,13);
-            var saved=g.Save();
-            g.SetClip(mask,CombineMode.Intersect);
-            var preview = English ? Artwork($"dock/preview-{key}-en.jpg") : null;
-            preview ??= Artwork($"dock/preview-{key}.jpg");
-            if(preview is { } img) g.DrawImage(img,shotRect);
-            else Box(shotRect,Wash);
-            g.Restore(saved);
-            Box(shotRect,Color.Transparent,13,Line);
-            int tx=left+22, ty=y+shot+9;
-            Label(name,new(tx,ty,w-135,34),23,Ink,true);
-            if(active) Label(T("Aktivní", "Active"),new(card.Right-119,ty,94,34),13,Accent,true,StringAlignment.Far);
-            Label(text,new(tx,ty+35,w-42,28),14,Muted);
-            Label(T("Použít vzhled", "Use this layout"),new(tx,ty+68,160,29),15,Accent,true);
-            var arrow=new Rectangle(card.Right-57,ty+65,35,35);
-            Box(arrow,hot?ActionColor:Wash,18);
-            Glyph("\uE72A",arrow,16,hot?Color.White:Accent);
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is 0;
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        { return false; }
+    }
 
-        Option("dock",T("Dok", "Dock"),T("Velké ikony a oblíbené aplikace ve spodní liště.", "Large icons and a bottom bar for your favorite apps."),x);
-        Option("desk",T("Pracovní stůl", "Workspace"),T("Seznam aplikací a stálý náhled s podrobnostmi.", "An app list with a persistent preview and details."),x+w+gap);
-        Label(T("Vzhled můžete kdykoli změnit v nastavení.", "You can change your layout anytime in Settings."),new(0,y+h+16,width,32),14,Muted,false,StringAlignment.Center);
-        if(Prefs.Skin!="") IconButton("closeChooser",T("Zavřít výběr vzhledu", "Close layout chooser"),"\uE711",new(width-64,22,40,40),Back);
+    void ApplyTheme()
+    {
+        dark = Prefs.Theme == "dark" || Prefs.Theme == "system" && SystemDark();
+        BackColor = Page;
+        ForeColor = Ink;
+        search.BackColor = address.BackColor = Panel;
+        search.ForeColor = address.ForeColor = Ink;
+        search.HintColor = Muted;
+        search.Invalidate();
+        Invalidate();
+    }
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    [DllImport("user32.dll")]
+    static extern bool IsZoomed(IntPtr hwnd);
+
+    void StyleDialog(Form dialog)
+    {
+        void PaintControls(Control c)
+        {
+            if (c is Button b)
+            {
+                bool primary = b.ForeColor == Color.White;
+                b.BackColor = primary ? ActionColor : Hot;
+                b.ForeColor = primary ? Color.White : Ink;
+                b.FlatAppearance.BorderColor = primary ? ActionColor : Edge;
+            }
+            else
+            {
+                c.BackColor = Panel;
+                c.ForeColor = Ink;
+            }
+            foreach (Control child in c.Controls) PaintControls(child);
+        }
+        PaintControls(dialog);
+        int useDark = dark ? 1 : 0;
+        DwmSetWindowAttribute(dialog.Handle, 20, ref useDark, sizeof(int));
+    }
+
+    // Keep the native resizable frame, caption dragging, system menu and snapping.
+    // Replace only the drawing area so the catalog toolbar can share the title row.
+    protected override void WndProc(ref Message m)
+    {
+        const int NcCalcSize = 0x83, NcHitTest = 0x84;
+        if (m.Msg == NcCalcSize)
+        {
+            if (m.WParam != IntPtr.Zero && IsZoomed(m.HWnd))
+            {
+                var bounds = Screen.FromHandle(m.HWnd).WorkingArea;
+                Marshal.WriteInt32(m.LParam, 0, bounds.Left);
+                Marshal.WriteInt32(m.LParam, 4, bounds.Top);
+                Marshal.WriteInt32(m.LParam, 8, bounds.Right);
+                Marshal.WriteInt32(m.LParam, 12, bounds.Bottom);
+            }
+            m.Result = IntPtr.Zero;
+            return;
+        }
+        if (m.Msg == NcHitTest && scale > 0)
+        {
+            var p = PointToClient(new Point(unchecked((int)m.LParam)));
+            if (WindowState == FormWindowState.Normal)
+            {
+                int border = Math.Max(5, DeviceDpi / 16);
+                bool left = p.X < border, right = p.X >= ClientSize.Width - border;
+                int edge = p.Y < border ? left ? 13 : right ? 14 : 12 :
+                    p.Y >= ClientSize.Height-border ? left ? 16 : right ? 17 : 15 : left ? 10 : right ? 11 : 0;
+                if (edge != 0) { m.Result = edge; return; }
+            }
+            m.Result = Logical(p).Y < Bar && At(p) == null && !zoomImage && popup == null ? 2 : 1;
+            return;
+        }
+        base.WndProc(ref m);
+        if (m.Msg is 0x1A or 0x31A && library != null && Prefs.Theme == "system" && !IsDisposed)
+            ApplyTheme();
+    }
+
+    const int Bar = 62;
+    void Caption()
+    {
+        bool max = WindowState == FormWindowState.Maximized;
+        void Command(int index, string id, string name, string icon, Action click)
+        {
+            var r = new Rectangle(width - 43 * index, 0, 43, Bar);
+            bool hot = Hotspot(id, name, r, click);
+            if (hot) Box(r, index == 1 ? C("C42B36") : Wash);
+            Glyph(icon, r, 12, hot && index == 1 ? Color.White : hot ? Ink : Muted);
+        }
+        Rule(Line, width-130, 0, width-130, Bar);
+        Command(3, "min", T("Minimalizovat", "Minimize"), "\uE921", () => WindowState = FormWindowState.Minimized);
+        Command(2, "max", max ? T("Obnovit", "Restore") : T("Maximalizovat", "Maximize"), max ? "\uE923" : "\uE922",
+            () => WindowState = max ? FormWindowState.Normal : FormWindowState.Maximized);
+        Command(1, "close", T("Zavřít", "Close"), "\uE8BB", Close);
     }
 }
 
-// Windows draws its standard placeholder in a fixed gray, illegible on the dark Dock search field.
 internal sealed class SearchBox : TextBox
 {
     public string Hint { get; set; } = T("Hledat v katalogu", "Search the catalog");

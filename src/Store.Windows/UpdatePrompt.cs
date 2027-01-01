@@ -9,11 +9,53 @@ internal sealed partial class StoreWindow
     string offeredVersion="";
     bool prompting;
 
-    string ActionText(Entry entry) => entry==library.StoreUpdate ? T("Aktualizovat", "Update") : entry.Status;
+    bool OwnCard(Entry entry) => !library.Custom && entry.App.Id==Library.StoreId && entry.App.Kind=="link" &&
+        entry.App.SourceRepo=="jirka-store" && entry.App.Repository=="https://github.com/Jirkas-prog/jirka-store";
 
+    string ActionText(Entry entry) => !OwnCard(entry) ? entry.Status :
+        entry==library.StoreUpdate ? T("Aktualizovat", "Update") : T("Zkontrolovat aktualizace", "Check for updates");
+
+    static async Task<string?> ProbeHubAsync(Func<CancellationToken,Task<string>> detect,CancellationToken ct)
+    {
+        try { return await detect(ct); }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or OperationCanceledException
+            or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)
+        {
+            return null;
+        }
+    }
+
+    void CheckHub()
+    {
+        if (Busy || closing || prompting || testing || library.Custom) return;
+        StopCatalogCheck();
+        Entry? offer=null;
+        Run(T("Kontroluji vydání Jirka Hub…", "Checking Jirka Hub releases…"), async ct =>
+        {
+            var latest=await StoreRelease.LatestWindowsAsync(ct);
+            ct.ThrowIfCancellationRequested();
+            offer=UseHubRelease(latest);
+            if (offer!=null) return T("K dispozici je Jirka Hub ", "Jirka Hub is available · ")+latest;
+            return T("Jirka Hub je aktuální · ", "Jirka Hub is up to date · ")+WindowsUpdate.Version;
+        }, onSuccess:()=>{ if (offer!=null) AskForStoreUpdate(offer); }, hubCheck:true);
+    }
+
+    Entry? UseHubRelease(string latest)
+    {
+        int i=library.Entries.FindIndex(OwnCard);
+        if (i<0) throw new InvalidDataException(T("Chybí oficiální karta Jirka Hub.", "The official Jirka Hub listing is missing."));
+        var previous=library.Entries[i];
+        // The public feed can lag behind a release. The activation code validates
+        // the exact tag and asset again before downloading the executable.
+        var app=previous.App with { Version=latest, InstallUrl=$"https://github.com/Jirkas-prog/jirka-store/releases/tag/v{latest}" };
+        library.Entries[i]=previous with { App=app };
+        return library.StoreUpdate;
+    }
+
+    bool verifiedRelease;
     void OfferStoreUpdate()
     {
-        if (testing || !library.LiveOfficialRefresh || choosing || closing || !Enabled ||
+        if (testing || !(library.LiveOfficialRefresh || verifiedRelease) || settings || closing || !Enabled ||
             library.StoreUpdate is not { } entry || offeredVersion==entry.App.Version) return;
         AskForStoreUpdate(entry);
     }
@@ -28,6 +70,7 @@ internal sealed partial class StoreWindow
         try
         {
             using var dialog=new UpdatePrompt(Icon!,version);
+            StyleDialog(dialog);
             if (dialog.ShowDialog(this)!=DialogResult.OK || closing || Busy || entry!=library.StoreUpdate) return;
         }
         finally
@@ -35,12 +78,12 @@ internal sealed partial class StoreWindow
             prompting=false;
             if (!closing) refresh.Start();
         }
-        Run(T("Připravuji aktualizaci Jirka Store…", "Preparing the Jirka Store update…"), async ct =>
+        Run(T("Připravuji aktualizaci Jirka Hub…", "Preparing the Jirka Hub update…"), async ct =>
         {
             try
             {
-                await Task.Run(()=>WindowsUpdate.InstallAsync(version,
-                    text=>Interlocked.Exchange(ref progress,text),ct),ct);
+                var report=new Reporter(this,entry);
+                await Task.Run(()=>WindowsUpdate.InstallAsync(version,report.Stage,ct,report.Download),ct);
                 closing=true;
                 return T("Nová verze je spuštěná.", "The new version is running.");
             }
@@ -59,7 +102,7 @@ internal sealed class UpdatePrompt : Form
 {
     internal UpdatePrompt(Icon icon,string version)
     {
-        Style.Window(this,T("Aktualizace Jirka Store", "Update Jirka Store"));
+        Style.Window(this,T("Aktualizace Jirka Hub", "Update Jirka Hub"));
         Icon=icon;
         MinimizeBox=MaximizeBox=ShowInTaskbar=false;
         FormBorderStyle=FormBorderStyle.FixedDialog;
@@ -69,11 +112,11 @@ internal sealed class UpdatePrompt : Form
         AutoSizeMode=AutoSizeMode.GrowAndShrink;
         var body=new TableLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,
             Dock=DockStyle.Fill,Padding=new Padding(24,18,24,20),ColumnCount=1,RowCount=4};
-        var title=Style.Label(T("Nová verze Jirka Store", "A new version of Jirka Store is available"),true);
+        var title=Style.Label(T("Nová verze Jirka Hub", "A new version of Jirka Hub is available"),true);
         var versions=Style.Label(T($"Nainstalováno {WindowsUpdate.Version}   →   {version}", $"Installed {WindowsUpdate.Version}   →   {version}"));
         versions.ForeColor=Style.Accent;
         versions.Margin=new Padding(0,5,0,15);
-        var detail=Style.Label(T("Store se stáhne z GitHubu, ověří se jeho kontrolní součet a nová verze se sama otevře. Vaše nastavení, knihovna i oblíbené zůstanou zachované.", "Jirka Store will download the release from GitHub, verify its checksum and reopen automatically. Your settings, library and favorites will be preserved."));
+        var detail=Style.Label(T("Store se stáhne z GitHubu, ověří se jeho kontrolní součet a nová verze se sama otevře. Vaše nastavení, knihovna i oblíbené zůstanou zachované.", "Jirka Hub will download the release from GitHub, verify its checksum and reopen automatically. Your settings, library and favorites will be preserved."));
         detail.MaximumSize=new Size(463,0);
         var later=Style.Button(T("Později", "Later"));
         var now=Style.Button(T("Aktualizovat a restartovat", "Update and restart"),true);

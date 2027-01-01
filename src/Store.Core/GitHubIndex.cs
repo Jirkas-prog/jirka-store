@@ -177,6 +177,8 @@ public static class GitHubIndex
 
     public static string? MediaPath(StoreApp app, string profileRoot, bool icon)
     {
+        // Always use the icon bundled with this build, even with an older online catalog.
+        if (icon && app.IsHub) return null;
         var url=icon?app.IconUrl:app.ScreenshotUrl;
         if(string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(app.SourceRepo)) return null;
         var key=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url+"\n"+app.Version)));

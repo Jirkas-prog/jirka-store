@@ -121,12 +121,22 @@ try
     CatalogIO.Validate(new Catalog { Apps = [converted] });
     await Reject(() => installer.InstallAsync(link, source, null), "link remains external until explicitly converted");
     var downloaded = Path.Combine(root, "downloaded.exe");
+    long receivedBytes=0, expectedBytes=0;
     await CatalogIO.DownloadAsync(converted, remoteSource, downloaded, null, default, (uri, token) =>
     {
         Check(uri == new Uri(converted.Url), "HTTPS EXE uses the declared package URL");
         return Task.FromResult(new HttpResponseMessage { Content = new ByteArrayContent(File.ReadAllBytes(Path.Combine(root, exe1.Url))) });
-    });
+    }, (received,total)=>(receivedBytes,expectedBytes)=(received,total));
     Check(File.ReadAllText(downloaded) == "MZ portable fixture", "simulated HTTPS EXE download verified");
+    Check(receivedBytes>0 && receivedBytes==expectedBytes && receivedBytes==new FileInfo(downloaded).Length,"progress uses the real transfer length");
+    var unknownLength=Path.Combine(root,"streamed.exe");
+    await CatalogIO.DownloadAsync(converted,remoteSource,unknownLength,null,default,(uri,token)=>
+    {
+        var content=new ByteArrayContent(File.ReadAllBytes(Path.Combine(root,exe1.Url)));
+        content.Headers.ContentLength=null;
+        return Task.FromResult(new HttpResponseMessage {Content=content});
+    }, (received,total)=>(receivedBytes,expectedBytes)=(received,total));
+    Check(expectedBytes==0 && receivedBytes==new FileInfo(unknownLength).Length,"unknown length reports no invented total");
     foreach (var invalid in new[] { exe1 with { EntryPoint = "nested/tool.exe" }, exe1 with { EntryPoint = "tool.txt" }, exe1 with { Url = "http://example.invalid/test.exe" }, exe1 with { Sha256 = "" } })
         await Expect<InvalidDataException>(() => installer.InstallAsync(invalid, source, null), "invalid portable EXE refused");
 
@@ -160,6 +170,14 @@ try
     await Expect<InvalidOperationException>(() => installer.InstallAsync(exe1, source, null), "broken installation still refuses a downgrade");
     await installer.InstallAsync(exe2, source, null);
     Check(File.ReadAllText(installer.Executable(exe2.Id)!) == "MZ updated" && File.Exists(original), "same version can repair a missing EXE");
+    var active = installer.Executable(exe2.Id)!;
+    var personal = Path.Combine(Path.GetDirectoryName(active)!, "preferences.json");
+    File.WriteAllText(personal, "keep");
+    await Expect<IOException>(() => installer.UninstallAsync(exe2.Id, exe1.Version, default), "stale uninstall refused");
+    Check(File.Exists(active), "uninstall mismatch keeps the current program");
+    await installer.UninstallAsync(exe2.Id, exe2.Version, default);
+    Check(installer.GetInstalled(exe2.Id) == null && !File.Exists(active), "active portable release removed");
+    Check(File.ReadAllText(personal) == "keep" && File.Exists(original), "uninstall preserves user files and earlier releases");
     using (var cancel = new CancellationTokenSource())
     using (var input = new MemoryStream(new byte[512 * 1024]))
     using (var output = new MemoryStream())
@@ -181,6 +199,33 @@ try
         Check(catalog.Apps.Count > 0, "real catalog valid: " + path);
         if (Path.GetFileName(path) == "desktop.json")
         {
+            var allListings = catalog.Apps.ToArray();
+            var clients = new[] { "pc", "android", "linux", "macos" };
+            var listed = new HashSet<string>();
+            foreach (var target in clients)
+            {
+                var native = catalog.ForClient(target);
+                string clientId = ClientCatalog.StoreId(target);
+                Check(native.Apps.Count > 0 && native.Apps.All(a => a.Category == target && listed.Add(a.Id)),
+                    target + " contains no foreign or overlapping listings");
+                Check(native.Apps.Single(a => a.Id.StartsWith("jirka-store-")).Id == clientId, target + " self-update identity");
+                Check(native.Apps.SequenceEqual(allListings.Where(a => a.Category == target)), target + " retains catalog order and metadata");
+                var publisher = native.Apps.Single(a => a.Id == clientId).SourceRepo;
+                var mixed = GitHubIndex.Merge(native, [(publisher, null), ("sample", new Catalog
+                {
+                    Apps = clients.Select(key => new StoreApp { Id = "demo-" + key, Category = key, Name = "Example" }).ToList()
+                })]).ForClient(target);
+                Check(mixed.Apps.Single(a => a.Id.StartsWith("demo-")).Id == "demo-" + target,
+                    target + " live merge stays isolated");
+                Check(ReferenceEquals(mixed.Apps.Single(a => a.Id == clientId), native.Apps.Single(a => a.Id == clientId)),
+                    target + " retained self-update data is not fresh");
+                var foreign = new Catalog { Apps = allListings.Where(a => a.Category != target).ToList() };
+                Check(foreign.ForClient(target).Apps.Count == 0, target + " incompatible catalog stays empty");
+                var wrong = new StoreApp { Id = ClientCatalog.StoreId(clients.First(c => c != target)), Name = "Other build", Category = target };
+                Check((new Catalog { Apps = [wrong] }).ForClient(target).Apps.Count == 0, target + " rejects mislabeled Store builds");
+            }
+            Check(catalog.Apps.SequenceEqual(allListings), "Master catalog is unchanged after per-client selection");
+            Check(!listed.Overlaps(allListings.Where(a => !clients.Contains(a.Category)).Select(a => a.Id)), "Device-specific extensions stay out of app clients");
             StoreText.Language = "en";
             foreach (var app in catalog.Apps)
                 Check(!string.IsNullOrWhiteSpace(app.DisplayDescription) && app.DisplayDescription != app.Description,

@@ -1,19 +1,57 @@
-# Jirka Store
+# Jirka Hub
 
 [Choose your device](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.md) · [Releases](https://github.com/Jirkas-prog/jirka-store/releases) · [Browse the catalog](catalog/desktop.json)
 
-Browse desktop apps, Home Assistant add-ons, Android packages and ESP32 tools on Windows, Linux and macOS. On phones and tablets, the Store lists Android apps only.
+**[Install Jirka Hub 2.8.6 for Windows x64](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaHub-Setup.exe)** · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaStore.exe) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/SHA256SUMS.txt)
 
-On first launch, choose **English** or **Czech**, then [pick a layout](docs/previews/welcome.png). After an upgrade, the Store asks for a language if you haven’t saved one yet. Change either choice in **Settings** on any device. Your favorites stay saved.
+Jirka Hub is the new name for Jirka Store on Windows. The app keeps the same data folder and executable name to preserve your favorites and preferences. Browse the Windows catalog in English or Czech and manage supported apps from their cards. The interface follows your system theme by default.
+
+![Adding a desktop shortcut from an installed app](docs/previews/windows-shortcut.png)
+
+The previews use sample applications and version numbers. Linux, macOS and Android downloads still use the Jirka Store name.
+
+On Windows the Store opens **Apps** in Czech or English based on your system language. Existing language, favorites and scale preferences carry over. Open **Settings** with the gear or **Ctrl+,**.
+
+## Install on Windows
+
+Run **JirkaHub-Setup.exe** on Windows 10 or 11 x64. Open **Jirka Hub** from Start. Run a newer setup over the existing installation to upgrade. Use **Settings → Apps → Installed apps → Jirka Hub → Uninstall** to remove the program. The uninstaller leaves the library and preferences in place. The separate JirkaStore.exe is the portable program.
+
+For a local build, put NSIS 3 on PATH and run `.\build.ps1 -Setup` with the desktop SDK configured. The installer, portable executable and checksums are in `dist/windows-v2`. Use `/S` for a silent installation or removal.
+
+## App icon
+
+The [Lagoon artwork](assets/store-mark.png) is the source for Windows icons and catalog tiles. The [vector version](assets/store-mark.svg) approximates the gradients for other uses. To rebuild platform sizes run tools/Make-Icon.ps1 with Node.js and sharp 0.34.5.
 
 ## On desktop
 
-| [Dock](docs/previews/windows.png) | [Workspace](docs/previews/desk.png) |
-| --- | --- |
-| [![Dock with platform filters, app icons and a favorites bar](docs/previews/windows.png)](docs/previews/windows.png) | [![Workspace with categories, a list of apps and a preview pane](docs/previews/desk.png)](docs/previews/desk.png) |
-| Pin favorites with the heart, switch pages with the arrow keys and choose one of three wallpapers. | Select a platform on the left. Move through the list with the arrow keys to see details on the right. |
+### Windows 2.8.6
 
-Press **Ctrl+K** or **⌘K** to search, **Esc** to go back and **F5** to refresh. You can search Czech words without accents.
+Open **⋯ → Add desktop shortcut** on an installed app's [card](docs/previews/windows-shortcut.png). The shortcut opens the app with its own icon and the same options as **Open**. The command also works on the Jirka Hub card. Repeating it keeps the existing shortcut. If a different shortcut uses the same name, Hub leaves it untouched.
+
+Open **Settings → Check Hub for updates** or choose **Check for updates** on the Jirka Hub card. With the default catalog, Hub also checks the latest stable Windows release when it starts and during periodic refreshes. The release check can succeed even when the catalog is unavailable. A custom catalog cannot supply a Hub update.
+
+Choose **Update and restart** to download and verify the release. Hub rejects downgrades and keeps the previous executable until the replacement confirms startup. Choose **Later** to defer the update. The check runs only while the app is open.
+
+To test the handoff on Windows with .NET 8, run `.\tests\Store.Update.Checks\run.ps1`. Two disposable executables in a new temporary directory exercise downgrade rejection, failed startup, rollback and successful restart. Add `-Live` to also look up the latest release metadata without installing a public build.
+
+[![Windows catalog in dark mode with sample installation states](docs/previews/windows-dark.png)](docs/previews/windows-dark.png)
+
+[See the light theme](docs/previews/windows-light.png) · [See the Installed tab](docs/previews/windows-apps.png)
+
+- **Apps**, **Installed** and **Favorites** use the same grid. Each section remembers its search, app type and reading position until the Store closes. Select **All types** to narrow results to managed apps, portable apps, installers or links. Counts follow the search. Click **×** beside the type to clear just that filter. The default order puts managed Windows apps first.
+- Use the heart on a card to save or remove a favorite. Select an icon or title for the full description and preview. Right-click a card, choose **…** or press **Shift+F10** on a selected card to manage favorites, open the project or manage an installed app.
+- Use **Ctrl+1** for Apps, **Ctrl+2** for Installed, **Ctrl+3** for Favorites and **Ctrl+4** for Updates. The filters stay in view when you scroll.
+- Press **Ctrl+K** to search by Czech or English name in either language, with or without accents. Search also matches short descriptions and version numbers. Use the arrow keys to select a card, **Enter** for details, **Esc** to go back and **F5** to refresh. If a search in Installed or Favorites returns no results, choose **Search all apps** to try the same words in the full catalog.
+
+#### Choose which apps to update
+
+Open the bell and [check the cards you want to update](docs/previews/windows-selection.png). The control at the top selects or clears all matching cards. The batch button shows the number of apps it will update. Hidden results are excluded. Individual **Open** and **Update to** buttons still work even on unchecked cards. After a manual selection, a new package version needs to be selected again. The Store itself updates separately.
+
+When the Store relies on saved entries, an empty list cannot confirm that every app is current. Choose **Check again** to refresh. You can open apps while the catalog refreshes. Starting an installation takes priority over that check. The [download indicator](docs/previews/windows-progress.png) shows transferred bytes and a percentage when the server supplies the file size. Verification and installation appear as separate steps. Once Windows takes over, let the installation finish.
+
+### Linux and macOS 2.3.0
+
+Choose Dock or Workspace in Settings. Press **Ctrl+K** or **⌘K** to search and **F5** to refresh.
 
 ## On phones and tablets
 
@@ -29,11 +67,11 @@ When you return from the installer, the Store checks the installed version. If y
 
 ## Download and run
 
-The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [desktop SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt) before opening a file.
+The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [Windows SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/SHA256SUMS.txt) or the [Linux and macOS checksums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt) before opening a file.
 
 | Device | Download | First launch |
 | --- | --- | --- |
-| Windows 10 or 11 x64 | [EXE 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore.exe) · [ZIP with instructions](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Windows-2.3.0.zip) | Extract the ZIP if needed and run `JirkaStore.exe`. |
+| Windows 10 or 11 x64 | [Setup 2.8.6](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaHub-Setup.exe) · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaStore.exe) · [ZIP](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.6/JirkaStore-Windows-2.8.6.zip) | Run **JirkaHub-Setup.exe** to install or upgrade. |
 | Linux x64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-x64-2.3.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
 | Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Use the same command on ARM64. |
 | Mac with Apple silicon | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Unzip and open `Jirka Store.app`. |
@@ -42,17 +80,35 @@ The desktop packages include the .NET runtime, an offline catalog and previews. 
 
 > Both Mac builds use ad hoc signatures. They lack Apple Developer ID signing and notarization, so macOS may block them.
 
+## Manage Windows apps in Jirka Hub 2.8
+
+Select **Jirka Launcher**, **Desktop Guardian**, **Laptop Power**, **WebDeck** or **OrcaBridge** in the official Windows catalog. Click **Install** once. The Store downloads the release, verifies its SHA-256 and checks the product family, publisher and version before handing it to Windows. There is no separate setup wizard. Windows may still require system approval.
+
+Open **Installed**. The Store recognizes existing Windows installations automatically. Use **Open**, **Update** or **Repair** on a card. Choose **… → Uninstall** or use **Uninstall** in the details panel. Removal starts immediately. Your settings, measurements and website projects stay on disk. To reinstall, return to **Apps** and choose **Install**.
+
+![The Installed tab with a pending Windows app update](docs/previews/windows-apps.png)
+
+- **Desktop Guardian and Laptop Power** return to the tray if they were running during an update. Export the graph before exiting Laptop Power 2.4 or earlier.
+- **Jirka Launcher** requires the manager and managed sessions to be closed before updating.
+- **WebDeck** stops local previews when it closes. Restart the sites you want to use after updating.
+- **OrcaBridge** updates the manager separately from the plugin. Uninstalling removes the managed plugin too. Finish printing and close OrcaSlicer before removal.
+- Custom catalogs and unrelated download links cannot invoke these Windows installation actions.
+
 ## Installation and updates
 
-- **Windows** manages portable apps such as WorkFlow Media and CoolTakt. It checks the SHA-256 before activating a version. The old folder stays on disk. Files saved next to an EXE do not automatically move to the new version. The Immich Expander installer is saved for you to run separately.
-- **Linux and macOS** can save and verify Windows and Android packages for transfer. They do not run Windows installers. The downloads library can offer a newer file for a previous download.
-- **Home Assistant** handles its own installations and updates. [Add the repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons) once, open the desired add-on and confirm in Home Assistant. [See the O-Leaf detail screen](docs/previews/oleaf.png). ESP32 web installers require a browser with Web Serial support.
+- **Windows** installs official apps from their cards. Select **Install** or **Update to**. Each card shows [download and installation progress](docs/previews/windows-queue.png). Pause or resume a transfer, cancel a download, or remove a waiting app. One package can download while the previous one installs. Closing Hub cancels pending transfers and lets the active installation finish.
+- **Registered apps** use Windows Installer in the background. Hub verifies the download, checks the product identity, and confirms the installed version. Apps may restart during an update. Select **… → Uninstall** to remove an app.
+- **Library apps** include WorkFlow Media, CoolTakt and Immich Expander. Hub verifies the package and activates it in your local library. For Immich Expander, Hub reads the bundled encoder from the official EXE without running the setup wizard or enabling automatic startup. Choose **Open** to pair your computer with Home Assistant. **Uninstall** removes the active package and keeps user files. Older versions stay in their own folders. Files saved next to an EXE do not automatically move during an update.
+- **Linux and macOS** open the publisher's link for each app. For example, Immich Expander links to its release page. **Downloads** appears when the catalog offers a ZIP for your system with a SHA-256 checksum. The Store verifies the file before saving it. You decide when to open it.
+- **Home Assistant and ESP32** listings remain in the shared index for their respective tools. [Add the Home Assistant repository](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FJirkas-prog%2Fhome-assistant-addons) and confirm installations in Home Assistant. ESP32 web installers require a browser with Web Serial support.
 - **Desktop Store updates** require one confirmation starting with version 2.2.0. The Store downloads the exact build for your platform, checks its size and SHA-256 against the stable GitHub release, then starts the new version before closing the original window. If startup fails, it attempts to restore the previous copy. Choose **Later** to defer and return to the offer under **Updates**. The installation folder must be writable. Upgrading from 2.1 or earlier requires one manual download.
 - **Android** automatically offers Store updates starting with 1.0.2. It verifies the APK against the published SHA-256, then checks that the package ID and signing identity match the installed app and the version code is higher. Android may require permission to install from this source, system confirmation and a tap on **Open** afterwards. On 1.0.1, update from the Jirka Store card.
 
 ## How the live GitHub index works
 
 With the default source, [GitHubIndex](src/Store.Core/GitHubIndex.cs) discovers public repositories owned by `Jirkas-prog` without a login. It skips forks, archives and the profile repository. It reads **one `jirka-store.json` at the root of each default branch**. One manifest can describe multiple apps. A repository with no manifest is skipped. A release alone does not create an entry.
+
+On Windows, the [build target](src/Store.Catalog.targets) selects the offline catalog and artwork for the Windows package. [ClientCatalog](src/Store.Core/ClientCatalog.cs) applies the same platform rule to downloaded listings, custom sources and old caches. Use `pc` for Windows, `linux` for Linux, `macos` for Mac and `android` for Android. For an app available on several systems, publish a separate entry with its own ID and release link for each system.
 
 The Store refreshes at startup and roughly every 30 minutes while open. Android checks while in the foreground. The last valid cache and the bundled [snapshot](catalog/desktop.json) support offline browsing. The [compatibility catalog](catalog/catalog.json) serves older clients. A failed request or invalid manifest can retain a project's previous entries. A missing manifest (HTTP 404) removes that project from a successful index refresh. An older version cannot replace a newer catalog entry. A custom source is loaded directly, outside discovery. Only use sources you trust. A checksum confirms a match with the catalog supplied by that source.
 
@@ -100,6 +156,8 @@ dotnet run --project tests/Store.Checks -c Release -- catalog/desktop.json catal
 dotnet run --project src/Store.Unix -c Release -- --verify-ui ./qa-desktop
 ```
 
+To run the Windows client from source, use `dotnet run --project src/Store.Windows -c Release`. For an offline UI check, run `dotnet run --project src/Store.Windows -c Release -- --verify-ui ./qa-windows` with a new output directory. See [Windows package checks](tests/Store.Windows.Checks/README.md) for deployment tests.
+
 On Windows, run the following in PowerShell. WinForms builds to `dist/windows-v2/`. The packaging tools produce desktop archives and checksums. Unix packaging also needs Python 3.9+ and network access on the first run.
 
 ```powershell
@@ -108,6 +166,7 @@ On Windows, run the following in PowerShell. WinForms builds to `dist/windows-v2
 ./tools/Package-Unix.ps1
 ./tools/Package-Unix.ps1 -VerifyOnly
 ```
+
 
 For Android, install the .NET 10 Android workload, Android SDK 36 and JDK 21, then run `./build.ps1 -Android` on Windows. The signing tool can create a new development key. Updates to an installed build require its original signing identity. Keep signing material out of version control.
 

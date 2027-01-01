@@ -8,8 +8,8 @@
     <Nullable>enable</Nullable>
     <AssemblyName>JirkaStore</AssemblyName>
     <RootNamespace>Jirka.Store.Desktop</RootNamespace>
-    <Version>2.3.0</Version>
-    <Product>Jirka Store</Product>
+    <Version>2.8.6</Version>
+    <Product>Jirka Hub</Product>
     <Company>Jirkas-prog</Company>
     <ApplicationIcon>../../assets/store.ico</ApplicationIcon>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -20,12 +20,9 @@
   <ItemGroup>
     <ProjectReference Include="../Store.Core/Store.Core.csproj" />
     <Compile Include="../../shared/WorkflowStyle.cs" Link="WorkflowStyle.cs" />
-    <EmbeddedResource Include="../../catalog/desktop.json" LogicalName="catalog.json" />
     <EmbeddedResource Include="../../THIRD-PARTY-NOTICES.txt" LogicalName="THIRD-PARTY-NOTICES.txt" />
-    <EmbeddedResource Include="../../assets/screens/*.*" LogicalName="screen/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/store.ico" LogicalName="store.ico" />
-    <EmbeddedResource Include="DockAssets/icons/*.png" LogicalName="icon/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="DockAssets/*.jpg" LogicalName="dock/%(Filename)%(Extension)" />
     <EmbeddedResource Include="DockAssets/NOTICE.txt" LogicalName="dock/NOTICE.txt" />
   </ItemGroup>
+  <Import Project="../Store.Catalog.targets" />
 </Project>

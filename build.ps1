@@ -1,4 +1,5 @@
 param(
+    [switch]$Setup,
     [switch]$Android,
     [string]$AndroidSdk = '',
     [string]$JavaSdk = '',
@@ -45,6 +46,7 @@ try {
     if ($UseLocalCatalog) {
         New-Item -ItemType Directory -Path $sidecar -Force | Out-Null
         $data = Get-Content -LiteralPath $localCatalog -Raw -Encoding UTF8 | ConvertFrom-Json
+        $data.apps = @($data.apps | Where-Object category -eq 'pc')
         foreach ($app in $data.apps) {
             if ($app.kind -notin 'portable-zip','portable-exe','apk' -or $app.url -match '^https://') { continue }
             # Local package paths have already passed the Store.Core catalog checks.
@@ -56,10 +58,24 @@ try {
             New-Item -ItemType Directory -Path (Split-Path -Parent $packageTarget) -Force | Out-Null
             Copy-Item -LiteralPath $packageSource -Destination $packageTarget -Force
         }
-        Copy-Item -LiteralPath $localCatalog -Destination $sidecarFile -Force
+        [IO.File]::WriteAllText($sidecarFile, ($data | ConvertTo-Json -Depth 20), [Text.UTF8Encoding]::new($false))
     } elseif (Test-Path -LiteralPath $sidecarFile -PathType Leaf) {
         # Deactivate a previous development override without removing local data.
         Rename-Item -LiteralPath $sidecarFile -NewName ('catalog.dev-' + [Guid]::NewGuid().ToString('N') + '.json')
+    }
+
+    if ($Setup) {
+        if ($UseLocalCatalog) { throw 'Setup only supports the official catalog.' }
+        $file = Get-Item -LiteralPath (Join-Path $output 'JirkaStore.exe')
+        $version = $file.VersionInfo.ProductVersion
+        $size = [math]::Ceiling($file.Length/1024)
+        & makensis.exe /V2 /INPUTCHARSET UTF8 "/DVersion=$version" "/DSizeKB=$size" src\Store.Windows\Setup.nsi
+        if ($LASTEXITCODE) { throw "EXE installer build failed." }
+        $artifacts = foreach ($name in 'JirkaHub-Setup.exe','JirkaStore.exe') {
+            $hash = (Get-FileHash (Join-Path $output $name) -Algorithm SHA256).Hash
+            $hash.ToLowerInvariant()+'  '+$name
+        }
+        [IO.File]::WriteAllLines((Join-Path $output 'SHA256SUMS.txt'),$artifacts,[Text.UTF8Encoding]::new($false))
     }
 
     if ($Android) {

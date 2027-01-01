@@ -49,6 +49,25 @@ internal static class ReleaseChecks
     {
         var dir = Directory.CreateDirectory(Path.Combine(root, "releases")).FullName;
         var destination = Path.Combine(dir, WindowsFile);
+        var latest = new Fixture();
+        Task<HttpResponseMessage> Latest(Uri uri,CancellationToken ct)
+        {
+            if (uri.AbsoluteUri != "https://api.github.com/repos/Jirkas-prog/jirka-store/releases/latest")
+                throw new Exception("Unexpected discovery URL");
+            return Task.FromResult(new HttpResponseMessage {Content=new StringContent(latest.Release.ToJsonString())});
+        }
+        var stable = await StoreRelease.ResolveAsync(null,"windows",Architecture.X64,default,Latest);
+        check(stable.Version==Version && stable.Hash==Digest[7..] && stable.Size==Package.Length,"Discover a stable Hub version independently of the catalog");
+        foreach (var key in new[]{"draft","prerelease"})
+        {
+            latest.Release[key]=true;
+            try { await StoreRelease.ResolveAsync(null,"windows",Architecture.X64,default,Latest); throw new Exception("Unstable update"); }
+            catch (InvalidDataException) { check(true,"Reject "+key+" during Hub discovery"); }
+            latest.Release[key]=false;
+        }
+        latest.Asset["digest"]=null;
+        try { await StoreRelease.ResolveAsync(null,"windows",Architecture.X64,default,Latest); throw new Exception("Unchecked update"); }
+        catch (InvalidDataException) { check(true,"Reject unverifiable latest package"); }
 
         foreach (var (platform, cpu, file) in new[]
         {

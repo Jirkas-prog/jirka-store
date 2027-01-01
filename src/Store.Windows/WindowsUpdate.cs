@@ -15,7 +15,8 @@ internal static class WindowsUpdate
     static string Channel(string nonce) => @"Local\JirkaStore-" + nonce;
     static string Backup(string nonce) => Path.Combine(Staging(nonce),"previous.exe");
 
-    internal static async Task InstallAsync(string version, Action<string> progress, CancellationToken ct)
+    internal static async Task InstallAsync(string version, Action<string> progress, CancellationToken ct,
+        Action<long,long>? bytesReceived = null)
     {
         if (!CatalogIO.IsNewer(version,Version)) throw new InvalidOperationException(T("Verze už není novější.", "The offered version is no longer newer."));
         string nonce=Guid.NewGuid().ToString("N");
@@ -24,7 +25,7 @@ internal static class WindowsUpdate
         Directory.CreateDirectory(dir);
         try
         {
-            string package=await StoreRelease.DownloadAsync(version,dir,progress,ct);
+            string package=await StoreRelease.DownloadAsync(version,dir,progress,ct,bytesReceived);
             ct.ThrowIfCancellationRequested();
             progress(T("Spouštím novou verzi…", "Starting the new version…"));
             await ActivateAsync(nonce,package,version,ct);
@@ -108,6 +109,19 @@ internal static class WindowsUpdate
             using var accept=EventWaitHandle.OpenExisting(Channel(nonce)+"-accept");
             ready.Set();
             if (!accept.WaitOne(TimeSpan.FromSeconds(6))) return false;
+            // Portable launches must never create or change an installation record.
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Uninstall\JirkaHub", writable: true);
+                if (key?.GetValue("InstallLocation") is string dir &&
+                    string.Equals(Path.Combine(dir,"JirkaStore.exe"), RunningFile, StringComparison.OrdinalIgnoreCase))
+                    key.SetValue("DisplayVersion", Version);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                Debug.WriteLine(ex);
+            }
             _=CleanUpAsync(nonce);
             return true;
         }

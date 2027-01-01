@@ -1,11 +1,15 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 using static Jirka.Store.StoreText;
 
 namespace Jirka.Store;
 
-public sealed record InstalledApp(string Version, string Directory, string EntryPoint);
+public sealed record InstalledApp(string Version, string Directory, string EntryPoint)
+{
+    public Dictionary<string, string>? PackageFiles { get; init; }
+}
 
 public sealed class PortableInstaller(string root)
 {
@@ -38,7 +42,8 @@ public sealed class PortableInstaller(string root)
         return state == null ? null : Entry(id, state);
     }
 
-    public async Task InstallAsync(StoreApp app, string source, Action<string>? progress, CancellationToken ct = default)
+    public async Task InstallAsync(StoreApp app, string source, Action<string>? progress, CancellationToken ct = default,
+        Action<long,long>? bytesReceived = null, Func<Task>? beforeInstall = null)
     {
         ct.ThrowIfCancellationRequested();
         CatalogIO.Validate(new Catalog { Apps = [app] });
@@ -61,24 +66,44 @@ public sealed class PortableInstaller(string root)
         bool committed = false;
         try
         {
-            await CatalogIO.DownloadAsync(app, source, package, progress, ct);
+            await CatalogIO.DownloadAsync(app, source, package, progress, ct, bytesReceived);
+            if (beforeInstall != null) await beforeInstall();
             ct.ThrowIfCancellationRequested();
+            using var locked = File.OpenRead(package);
+            if (!Convert.ToHexString(await SHA256.HashDataAsync(locked, ct)).Equals(app.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException(T("Balíček se po ověření změnil.", "The verified package has changed."));
             var entry = CatalogIO.Inside(staging, app.EntryPoint);
             if (app.Kind == "portable-zip")
             {
                 progress?.Invoke(T("Rozbaluji a kontroluji balíček…", "Extracting and checking the package…"));
-                await Task.Run(() => ExtractAsync(package, staging, ct), ct);
+                if (ExpanderPackage.IsPayload(app, source))
+                    await ExpanderPackage.InstallAsync(package, staging, ct);
+                else
+                {
+                    locked.Position = 0;
+                    await ExtractAsync(locked, staging, ct);
+                }
             }
             else
             {
                 Directory.CreateDirectory(staging);
-                File.Move(package, entry);
+                locked.Position = 0;
+                await using var target = new FileStream(entry, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                await locked.CopyToAsync(target, ct);
             }
             if (!File.Exists(entry) || new FileInfo(entry).Length == 0) throw new InvalidDataException(T("Balíček neobsahuje deklarované EXE nebo je soubor prázdný.", "The declared EXE is missing or empty."));
             progress?.Invoke(T("Aktivuji novou verzi…", "Activating the new version…"));
             ct.ThrowIfCancellationRequested();
             // The old version and its user files remain intact if download/extraction fails.
-            CatalogIO.WriteAtomic(Path.Combine(appRoot, "installed.json"), new InstalledApp(app.Version, folder, app.EntryPoint));
+            var files = new Dictionary<string, string>();
+            foreach (var path in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
+            {
+                using var input = File.OpenRead(path);
+                files[Path.GetRelativePath(staging, path).Replace('\\', '/')] = Convert.ToHexString(await SHA256.HashDataAsync(input, ct));
+            }
+            ct.ThrowIfCancellationRequested();
+            CatalogIO.WriteAtomic(Path.Combine(appRoot, "installed.json"),
+                new InstalledApp(app.Version, folder, app.EntryPoint) { PackageFiles = files });
             committed = true;
             progress?.Invoke(T("Instalace dokončena.", "Installation complete."));
         }
@@ -89,9 +114,54 @@ public sealed class PortableInstaller(string root)
         }
     }
 
-    static async Task ExtractAsync(string archive, string root, CancellationToken ct)
+    // Only remove unmodified files from the active release. Never recurse into
+    // user-created folders or delete untracked files next to the executable.
+    public async Task UninstallAsync(string id, string expected, CancellationToken ct)
     {
-        using var zip = ZipFile.OpenRead(archive);
+        var root = AppRoot(id);
+        static void CheckPath(string path)
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException(T("Složka obsahuje odkaz.", "The folder contains a link."));
+        }
+        CheckPath(Root);
+        CheckPath(root);
+        using var guard = new FileStream(Path.Combine(root, ".install-lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        var state = ReadState(id);
+        var prefix = "versions/" + expected + "-";
+        if (state == null || state.Version != expected || !state.Directory.StartsWith(prefix, StringComparison.Ordinal)
+            || !Guid.TryParseExact(state.Directory[prefix.Length..], "N", out _))
+            throw new IOException(T("Instalace se změnila.", "The installation has changed."));
+        var release = CatalogIO.Inside(root, state.Directory);
+        CheckPath(Path.Combine(root, "versions"));
+        CheckPath(release);
+        var remove = new List<string>();
+        var folders = new HashSet<string> { release };
+        foreach (var (relative, hash) in state.PackageFiles ?? new() { [state.EntryPoint] = "" })
+        {
+            var path = CatalogIO.Inside(release, relative);
+            if (!File.Exists(path)) continue;
+            for (var dir = Path.GetDirectoryName(path)!; dir != release; dir = Path.GetDirectoryName(dir)!)
+            {
+                CheckPath(dir);
+                folders.Add(dir);
+            }
+            CheckPath(path);
+            using var stream = File.OpenRead(path);
+            if (hash == "" || Convert.ToHexString(await SHA256.HashDataAsync(stream, ct)) == hash)
+                remove.Add(path);
+        }
+        ct.ThrowIfCancellationRequested();
+        // Attempt the entry point first so a running app keeps its other files.
+        foreach (var path in remove.OrderByDescending(p => p == Entry(id, state))) File.Delete(path);
+        File.Delete(Path.Combine(root, "installed.json"));
+        foreach (var dir in folders.OrderByDescending(d => d.Length))
+            if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
+    }
+
+    internal static async Task ExtractAsync(Stream archive, string root, CancellationToken ct)
+    {
+        using var zip = new ZipArchive(archive, ZipArchiveMode.Read, leaveOpen:true);
         if (zip.Entries.Count > 20000) throw new InvalidDataException(T("Příliš mnoho souborů v balíčku.", "The package contains too many files."));
         long expanded = 0;
         var buffer = new byte[81920];

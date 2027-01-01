@@ -1,0 +1,70 @@
+<Project>
+  <!-- Limit both the offline snapshot and its artwork to the target of this build.
+       Cross-publishing on Windows must not select Windows assets for Unix clients. -->
+  <PropertyGroup>
+    <_StoreRoot>$(MSBuildThisFileDirectory)../</_StoreRoot>
+    <_StoreCategory Condition="'$(MSBuildProjectName)' == 'Store.Windows'">pc</_StoreCategory>
+    <_StoreCategory Condition="'$(MSBuildProjectName)' == 'Store.Android' or '$(MSBuildProjectName)' == 'Store.Android.LanguageChecks'">android</_StoreCategory>
+    <_StoreCategory Condition="'$(MSBuildProjectName)' == 'Store.Unix'">linux</_StoreCategory>
+    <_StoreCategory Condition="'$(MSBuildProjectName)' == 'Store.Unix' and ($(RuntimeIdentifier.StartsWith('osx-')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('OSX'))))">macos</_StoreCategory>
+    <DefineConstants Condition="'$(_StoreCategory)' == 'linux'">$(DefineConstants);STORE_LINUX</DefineConstants>
+    <DefineConstants Condition="'$(_StoreCategory)' == 'macos'">$(DefineConstants);STORE_MACOS</DefineConstants>
+  </PropertyGroup>
+  <UsingTask TaskName="SelectStoreCatalog" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Snapshot ParameterType="System.String" Required="true" />
+      <Category ParameterType="System.String" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+      <AppIds ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Runtime.Serialization.Json" />
+      <Using Namespace="System.Xml" />
+      <Using Namespace="System.Xml.Linq" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        XElement catalog;
+        using (var reader = JsonReaderWriterFactory.CreateJsonReader(File.ReadAllBytes(Snapshot), XmlDictionaryReaderQuotas.Max))
+            catalog = XElement.Load(reader);
+        var apps = catalog.Element("apps").Elements().ToList();
+        apps.Where(a => (string)a.Element("category") != Category).Remove();
+        apps = catalog.Element("apps").Elements().ToList();
+        if (apps.Count == 0) throw new InvalidDataException("No offline apps for " + Category);
+        var ids = apps.Select(a => (string)a.Element("id")).ToArray();
+        if (ids.Any(id => !System.Text.RegularExpressions.Regex.IsMatch(id, @"^[a-z][a-z0-9-]{0,63}\z")))
+            throw new InvalidDataException("Invalid offline artwork ID");
+        AppIds = ids.Select(id => new Microsoft.Build.Utilities.TaskItem(id)).ToArray();
+        var buffer = new MemoryStream();
+        using (var writer = JsonReaderWriterFactory.CreateJsonWriter(buffer))
+            catalog.WriteTo(writer);
+        var contents = System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+        Directory.CreateDirectory(Path.GetDirectoryName(Destination));
+        if (!File.Exists(Destination) || File.ReadAllText(Destination) != contents)
+            File.WriteAllText(Destination, contents);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PrepareStoreCatalog" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_StoreSnapshot>$(IntermediateOutputPath)store-$(_StoreCategory).json</_StoreSnapshot>
+    </PropertyGroup>
+    <SelectStoreCatalog Snapshot="$(_StoreRoot)catalog/desktop.json" Category="$(_StoreCategory)" Destination="$(_StoreSnapshot)">
+      <Output TaskParameter="AppIds" ItemName="_StoreId" />
+    </SelectStoreCatalog>
+    <ItemGroup>
+      <_StoreIcon Include="$(_StoreRoot)src/Store.Windows/DockAssets/icons/%(_StoreId.Identity).png" Condition="Exists('$(_StoreRoot)src/Store.Windows/DockAssets/icons/%(_StoreId.Identity).png')" />
+      <_StoreScreen Include="$(_StoreRoot)assets/screens/%(_StoreId.Identity).*" />
+      <FileWrites Include="$(_StoreSnapshot)" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(MSBuildProjectName)' != 'Store.Android'">
+      <EmbeddedResource Include="$(_StoreSnapshot)" LogicalName="catalog.json" />
+      <EmbeddedResource Include="@(_StoreIcon)" LogicalName="icon/%(Filename)%(Extension)" />
+      <EmbeddedResource Include="@(_StoreScreen)" LogicalName="screen/%(Filename)%(Extension)" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'Store.Android'">
+      <AndroidAsset Include="$(_StoreSnapshot)" Link="catalog.json" />
+      <AndroidAsset Include="@(_StoreIcon);@(_StoreScreen)" Link="media/%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+</Project>

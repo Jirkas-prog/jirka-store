@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Store.Core/Store.Core.csproj" />
+    <Compile Include="../../src/Store.Windows/StoreModel.cs" Link="StoreModel.cs" />
+    <Compile Include="../../src/Store.Windows/WindowsPackage.cs" Link="WindowsPackage.cs" />
+    <Compile Include="../../src/Store.Windows/DesktopShortcut.cs" Link="DesktopShortcut.cs" />
+    <EmbeddedResource Include="../../catalog/desktop.json" LogicalName="catalog.json" />
+  </ItemGroup>
+</Project>

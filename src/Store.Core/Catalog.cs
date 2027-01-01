@@ -17,8 +17,12 @@ public sealed record StoreApp
     public string? NameEn { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DescriptionEn { get; init; }
-    [JsonIgnore] public string DisplayName => StoreText.Display(Name, NameEn);
-    [JsonIgnore] public string DisplayDescription => StoreText.Display(Description, DescriptionEn);
+    // Keep catalog IDs and legacy names stable across upgrades and cached feeds.
+    [JsonIgnore] public bool IsHub => SourceRepo == "jirka-store" &&
+        Id is "jirka-store-windows" or "jirka-store-android" or "jirka-store-linux" or "jirka-store-macos";
+    [JsonIgnore] public string DisplayName => Brand(StoreText.Display(Name, NameEn));
+    private string Brand(string value) => IsHub ? value.Replace("Jirka Store", "Jirka Hub", StringComparison.Ordinal) : value;
+    [JsonIgnore] public string DisplayDescription => Brand(StoreText.Display(Description, DescriptionEn));
     public string Version { get; init; } = "0.0.0";
     public string Kind { get; init; } = "draft";
     public string Url { get; init; } = "";
@@ -201,11 +205,12 @@ public static class CatalogIO
         return catalog;
     }
 
-    public static Task DownloadAsync(StoreApp app, string source, string destination, Action<string>? progress, CancellationToken ct) =>
-        DownloadAsync(app, source, destination, progress, ct, GetAsync);
+    public static Task DownloadAsync(StoreApp app, string source, string destination, Action<string>? progress, CancellationToken ct,
+        Action<long,long>? bytesReceived = null) =>
+        DownloadAsync(app, source, destination, progress, ct, GetAsync, bytesReceived);
 
     internal static async Task DownloadAsync(StoreApp app, string source, string destination, Action<string>? progress, CancellationToken ct,
-        Func<Uri, CancellationToken, Task<HttpResponseMessage>> get)
+        Func<Uri, CancellationToken, Task<HttpResponseMessage>> get, Action<long,long>? bytesReceived = null)
     {
         ct.ThrowIfCancellationRequested();
         string? local = null; Uri? remote = null;
@@ -225,10 +230,22 @@ public static class CatalogIO
             await using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 created = true;
+                long nextReport = 0;
                 await CopyLimited(input, output, MaxPackageBytes, transfer, bytes =>
                 {
                     idle?.CancelAfter(PackageIdleTimeout);
-                    progress?.Invoke(T($"Stahuji {bytes / 1048576.0:F1} MB", $"Downloading {bytes / 1048576.0:F1} MB") + (total > 0 ? $" / {total / 1048576.0:F1} MB" : ""));
+                    // Bound UI work even on fast connections. Keep the idle timeout per chunk.
+                    long now = Environment.TickCount64;
+                    if (bytes != total && now < nextReport) return;
+                    nextReport = now + 120;
+                    if (bytesReceived != null)
+                    {
+                        // Pausing locally must not count as a stalled network connection.
+                        idle?.CancelAfter(Timeout.InfiniteTimeSpan);
+                        bytesReceived(bytes, total);
+                        idle?.CancelAfter(PackageIdleTimeout);
+                    }
+                    else progress?.Invoke(T($"Stahuji {bytes / 1048576.0:F1} MB", $"Downloading {bytes / 1048576.0:F1} MB") + (total > 0 ? $" / {total / 1048576.0:F1} MB" : ""));
                 });
             }
             idle?.CancelAfter(Timeout.InfiniteTimeSpan);

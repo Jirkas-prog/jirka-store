@@ -7,15 +7,18 @@ namespace Jirka.Store.Desktop;
 internal sealed partial class StoreWindow
 {
     static Color C(string code) => ColorTranslator.FromHtml("#" + code);
-    Color Ink => Prefs.Dark ? C("F6F5FF") : C("1E1F35");
-    Color Muted => Prefs.Dark ? C("BEBBD5") : C("605F76");
-    Color Accent => Prefs.Dark ? C("C5B9FF") : C("6044CC");
-    Color Page => Prefs.Dark ? C("14141F") : C("F8F8FC");
-    Color Panel => Prefs.Dark ? C("202031") : Color.White;
-    Color Line => Prefs.Dark ? C("38384B") : C("E8E7F0");
-    Color Wash => Prefs.Dark ? C("393253") : C("EEEAFF");
-    Color Hot => Prefs.Dark ? C("2C2C41") : C("F5F4FB");
-    Color ActionColor => Prefs.Dark ? C("7459DE") : C("6549D4");
+    Color Ink => dark ? C("F2F4F8") : C("171B24");
+    Color Muted => dark ? C("ACB2BF") : C("535D6E");
+    Color Accent => dark ? C("93A9FF") : C("294DC7");
+    Color Page => dark ? C("0C0D10") : C("F5F6F9");
+    Color Header => dark ? C("101216") : Color.White;
+    Color Panel => dark ? C("14171C") : Color.White;
+    Color Line => dark ? C("2B303A") : C("D4D9E2");
+    Color Edge => dark ? C("414958") : C("B6BFCE");
+    Color Wash => dark ? C("222837") : C("E8EDFC");
+    Color Hot => dark ? C("1C2029") : C("F1F4FA");
+    Color ActionColor => dark ? C("4058D2") : C("3152CE");
+    Color Danger => dark ? C("FF929F") : C("B02139");
     readonly Dictionary<(int,string),Font> fonts = [];
     readonly Dictionary<string,Bitmap?> art = [];
     Graphics g = null!;
@@ -82,33 +85,56 @@ internal sealed partial class StoreWindow
         using var p = new Pen(color, width) { StartCap=LineCap.Round, EndCap=LineCap.Round };
         g.DrawLine(p, x,y,x2,y2);
     }
-    void Shape(Color color, params PointF[] points)
+    // Screenshots can be much larger than the icons. Keep just the open preview.
+    string? previewKey;
+    void ReleasePreview()
     {
-        using var b = new SolidBrush(color);
-        g.FillPolygon(b, points);
+        if (previewKey!=null && art.Remove(previewKey,out var previous)) previous?.Dispose();
+        previewKey=null;
     }
-    Bitmap? ImageFor(string id) => Artwork("screen/" + id + ".jpg");
+
+    Bitmap? ImageFor(string id)
+    {
+        string key="screen/"+id+".jpg";
+        if (previewKey!=key) ReleasePreview();
+        previewKey=key;
+        return Artwork(key);
+    }
     Bitmap? Artwork(string resource)
     {
+        if (art.TryGetValue(resource, out var cached)) return cached;
+        Bitmap Decode(Image original)
+        {
+            // A card uses 56 logical pixels. Retain enough detail for a 300% display.
+            if (!resource.StartsWith("icon/") || Math.Max(original.Width,original.Height)<=192)
+                return new Bitmap(original);
+            var icon=new Bitmap(192,192,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using var canvas=Graphics.FromImage(icon);
+            canvas.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            canvas.DrawImage(original,0,0,192,192);
+            return icon;
+        }
         if(library.MediaPath(resource) is { } path)
         {
-            if(art.TryGetValue(path,out var remote) && remote!=null)return remote;
-            if(!art.ContainsKey(path))
+            try
             {
-                try
-                {
-                    using var originalMedia=Image.FromFile(path);
-                    return art[path]=new Bitmap(originalMedia);
-                }
-                catch(Exception e) when(e is IOException or ArgumentException or OutOfMemoryException or UnauthorizedAccessException)
-                { art[path]=null; }
+                using var media = Image.FromFile(path);
+                return art[resource] = Decode(media);
             }
+            catch(Exception e) when(e is IOException or ArgumentException or OutOfMemoryException or UnauthorizedAccessException)
+            { /* An unreadable cache entry falls back to the bundled artwork. */ }
         }
-        if (art.TryGetValue(resource, out var cached)) return cached;
         using var stream = typeof(Library).Assembly.GetManifestResourceStream(resource);
         if (stream == null) return art[resource] = null;
         using var original = Image.FromStream(stream);
-        return art[resource] = new Bitmap(original);
+        return art[resource] = Decode(original);
+    }
+
+    void ClearImages()
+    {
+        previewKey=null;
+        foreach (var image in art.Values) image?.Dispose();
+        art.Clear();
     }
 
     void DrawLogo(Entry e, Rectangle r)
@@ -124,20 +150,13 @@ internal sealed partial class StoreWindow
         }
     }
 
-    void Shadow(Rectangle r, int radius, int spread=12, int offset=5, int alpha=6)
-    {
-        r.Offset(0,offset);
-        for (int i=spread; i>=0; i-=2)
-            Box(Rectangle.Inflate(r,i,i), Color.FromArgb(alpha,19,15,66), radius+i);
-    }
-
     void Preview(Entry e, Rectangle r, bool fit, int radius = 9)
     {
         var img = ImageFor(e.App.Id);
         var saved = g.Save();
         using var clip = Round(r, radius);
         g.SetClip(clip, CombineMode.Intersect);
-        Box(r, Prefs.Dark ? C("0F2026") : C("E7EFF1"));
+        Box(r, Hot);
         if (img == null)
         {
             Diagram(e, r);
@@ -161,29 +180,20 @@ internal sealed partial class StoreWindow
             Rule(C("316163"), x-150, y+i*14, x+150, y+i*14);
             Rule(C("316163"), x+i*24, y-80, x+i*24, y+80);
         }
-        if(e.App.Id=="jirka-store-windows") { Bag(x-31,y-31,62); return; }
+        if(e.App.Id=="jirka-store-windows") { HubMark(x-31,y-31,62); return; }
         Box(new(x-42,y-29,84,58),C("0B3136"),8,C("85D5C2"));
         for(int i=0;i<8;i++)
             foreach(int direction in new[]{-1,1})
                 Rule(C("F1CF78"),x-32+i*9,y+direction*29,x-32+i*9,y+direction*35,3);
         Glyph(e.App.Category=="pc" ? "\uE701" : "\uE950",new(x-30,y-25,60,50),30,C("AAEDCC"));
     }
-    void Bag(int x,int y,int size)
+    void HubMark(int x,int y,int size)
     {
         if (Artwork("icon/jirka-store-windows.png") is { } mark)
         {
             g.DrawImage(mark, new Rectangle(x, y, size, size));
             return;
         }
-        var state = g.Save();
-        g.TranslateTransform(x,y); g.ScaleTransform(size/42f,size/42f);
-        Box(new(0,0,42,42),Style.Accent,12);
-        using var handle = new Pen(C("F7CA73"),2.6f);
-        g.DrawArc(handle,14,7,14,16,180,180);
-        Box(new(9,15,24,19),C("FFF6DD"),3);
-        Rule(Style.Accent,21,19,21,28,2.4f);
-        Rule(Style.Accent,17,24,21,28,2.4f);
-        Rule(Style.Accent,25,24,21,28,2.4f);
-        g.Restore(state);
+        Label("JH", new(x,y,size,size), size / 2, Ink, true, StringAlignment.Center);
     }
 }
