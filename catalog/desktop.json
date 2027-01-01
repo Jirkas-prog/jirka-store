@@ -182,6 +182,26 @@
       "sourceRepo": "artcraft_android"
     },
     {
+      "id": "diskrest",
+      "name": "DiskRest",
+      "category": "pc",
+      "description": "Odpoj datový disk od Windows a znovu ho připoj. U podporovaných USB HDD můžeš požádat o zastavení ploten. Windows x64.",
+      "nameEn": "DiskRest",
+      "descriptionEn": "Take secondary disks offline and reconnect them. Request spindle stop on supported USB hard drives. Windows x64.",
+      "version": "0.1.0",
+      "kind": "link",
+      "url": "https://github.com/Jirkas-prog/diskrest/releases/download/v0.1.0/DiskRest-0.1.0-x64.msi",
+      "sha256": "262dfe7054ba3a29f6b46e372588ae586546c3a52ad0a20fb329d6844d901774",
+      "entryPoint": "",
+      "repository": "https://github.com/Jirkas-prog/diskrest",
+      "packageName": "",
+      "versionCode": 0,
+      "installUrl": "https://github.com/Jirkas-prog/diskrest/releases/tag/v0.1.0",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/diskrest/main/store/diskrest/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/diskrest/main/store/diskrest/preview.jpg",
+      "sourceRepo": "diskrest"
+    },
+    {
       "id": "restic-backup-ha",
       "name": "Drive Backup",
       "category": "homeassistant",

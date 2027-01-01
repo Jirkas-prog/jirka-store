@@ -182,6 +182,26 @@
       "sourceRepo": ""
     },
     {
+      "id": "diskrest",
+      "name": "DiskRest",
+      "category": "pc",
+      "description": "Odpoj datový disk od Windows a znovu ho připoj. U podporovaných USB HDD můžeš požádat o zastavení ploten. Windows x64.",
+      "nameEn": "DiskRest",
+      "descriptionEn": "Take secondary disks offline and reconnect them. Request spindle stop on supported USB hard drives. Windows x64.",
+      "version": "0.1.0",
+      "kind": "link",
+      "url": "",
+      "sha256": "",
+      "entryPoint": "",
+      "repository": "https://github.com/Jirkas-prog/diskrest",
+      "packageName": "",
+      "versionCode": 0,
+      "installUrl": "https://github.com/Jirkas-prog/diskrest/releases/tag/v0.1.0",
+      "iconUrl": "",
+      "screenshotUrl": "",
+      "sourceRepo": ""
+    },
+    {
       "id": "restic-backup-ha",
       "name": "Drive Backup",
       "category": "homeassistant",
