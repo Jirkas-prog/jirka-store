@@ -339,6 +339,7 @@ internal sealed partial class Library
             "desktop-guardian" => dark?"64D2FF":"006E98",
             "immich-windows" => dark?"FFA389":"A14120",
             "webdeck" or "freecad-fusion" or "photocraft" or "immich-linux" or "immich-macos" => dark?"80B7FF":"1358B4",
+            "deskimo" => dark?"FFAACA":"A52C6D",
             "diskrest" => dark?"FFBA90":"A13B12",
             "laptop-power" or "oleaf-ha" or "workflow-media" or "workflow-timers-ha" => dark?"5DD6BB":"00725E",
             "orca-bridge" or "soundcraft" or "cooltakt" or "fastshare-play-ha" => dark?"52CBE2":"006981",
@@ -353,6 +354,7 @@ internal sealed partial class Library
     public string Summary(Entry e) => Custom ? e.App.DisplayDescription : e.App.Id switch
     {
         "desktop-guardian" => T("Rozložení ikon a pozadí monitorů","Desktop layouts and wallpapers"),
+        "deskimo" => T("Čas a výkon počítače na displeji MIMO","PC stats and clock on your MIMO"),
         "diskrest" => T("Odpojení a připojení datových disků","Offline controls for data drives"),
         "laptop-power" => T("Živý graf spotřeby a výdrže baterie","Live power usage and battery life"),
         "jirka-launcher" => T("Spouštění aplikací ve dvojicích","Launch apps in pairs"),

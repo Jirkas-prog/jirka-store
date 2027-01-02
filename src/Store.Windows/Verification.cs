@@ -219,7 +219,7 @@ internal sealed partial class StoreWindow
         Back();Wide();
         Require(popup==null && Has("tab-all"),"Dismiss overlay");
         var managed=library.Entries.Where(e=>e.WindowsApp).ToList();
-        Require(managed.Count==6 && managed.Any(e=>e.App.Id=="diskrest") && managed.Any(e=>e.App.Id=="jirka-launcher"),"Embedded Windows releases");
+        Require(managed.Count==7 && managed.Any(e=>e.App.Id=="deskimo") && managed.Any(e=>e.App.Id=="diskrest") && managed.Any(e=>e.App.Id=="jirka-launcher"),"Embedded Windows releases");
         foreach(var e in managed)
         {
             Require(e.Installed=="" && !e.CanUninstall && !CanAddShortcut(e) && Has("action-"+e.App.Id),"Install button");
@@ -250,6 +250,11 @@ internal sealed partial class StoreWindow
                 Frame("catalog-"+theme+"-"+language,px(1360),px(706));
                 Require(Has("open-webdeck")&&Has("action-webdeck"),"Split update");
                 Require(!targets.Single(t=>t.Id=="open-webdeck").Bounds.IntersectsWith(targets.Single(t=>t.Id=="action-webdeck").Bounds),"Separate actions");
+                var deskimo=results.Single(e=>e.App.Id=="deskimo");
+                Require((deskimo with { Installed="" }).Status==(english?"Install":"Nainstalovat"),"Direct Deskimo installation");
+                Hit("more-deskimo");Wide();
+                Require(targets.Single(t=>t.Id=="menu-remove").Name==(english?"Uninstall":"Odinstalovat"),"Direct Deskimo removal");
+                Back();Wide();
                 Hit("favorite-laptop-power");Wide();
                 Require(Prefs.Favorites.Contains("laptop-power") && Has("more-laptop-power"), "Favorite without opening details");
                 Hit("favorite-laptop-power");Wide();
@@ -271,7 +276,10 @@ internal sealed partial class StoreWindow
             }
             Hit("tab-installed");Frame("installed-"+language,940,602);
             Require(columns==2 && results.Count==managed.Count,"Compact library");
-            Require(Has("action-laptop-power"),"Small screen actions");
+            Require(Has("action-deskimo"),"Deskimo on small screens");
+            ScrollBy(2*Row);Frame("",940,602);
+            Require(Has("action-laptop-power"),"Small screen actions after scrolling");
+            ResetScroll();
             search.Text="FreeCAD";Wide();
             Require(Has("search-all"),"Suggest broader search outside Installed");
             Hit("search-all");Wide();

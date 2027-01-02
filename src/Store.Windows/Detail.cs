@@ -10,6 +10,7 @@ internal sealed partial class StoreWindow
     string Guide(Entry e) => e.App.Kind switch
     {
         _ when e.WindowsApp && e.Broken => T("Oprava ověří instalaci ve Windows a obnoví chybějící soubory.", "Repair checks the Windows installation and restores missing files."),
+        _ when e.WindowsApp && e.App.Id=="deskimo" => T("Nejprve dokončete přenos přes USB. Odinstalování zachová návrhy, párování i firmware v MIMO.", "Finish any USB transfer first. Uninstalling keeps your designs, pairing and MIMO firmware."),
         _ when e.WindowsApp && e.App.Id=="orca-bridge" => T("Instalace aktualizuje správce. Odinstalování odebere i spravovaný doplněk. Nejprve dokončete tisk a zavřete OrcaSlicer.", "Installation updates the manager. Uninstall also removes the managed plugin. Finish printing and close OrcaSlicer first."),
         _ when e.WindowsApp && e.App.Id=="jirka-launcher" => T("Nejprve ukončete spravované relace. Odinstalování vrátí zástupce k původním aplikacím.", "Finish managed sessions first. Removal reconnects shortcuts to their original apps."),
         _ when e.WindowsApp && e.App.Id=="webdeck" => T("Aktualizace i odinstalování zastaví náhledy. Projekty a nastavení zůstanou uložené.", "Updates and removal stop previews. Projects and preferences are kept."),

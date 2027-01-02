@@ -13,7 +13,11 @@ try
     var model = new Library(qa.FullName, true);
     model.StartOffline();
     var products = model.Entries.Where(e => e.WindowsApp).ToList();
-    Require(products.Count == 6 && products.Any(e => e.App.Id == "diskrest"), "Expected six registered Windows packages including DiskRest");
+    Require(products.Count == 7 && products.Any(e => e.App.Id == "diskrest"), "Expected seven managed Windows packages");
+    var deskimo = products.Single(e => e.App.Id == "deskimo");
+    var deviceApp = WindowsPackage.Require(deskimo, "embedded");
+    Require(deviceApp.Stop == "--stop" && deviceApp.Tray == "--tray" &&
+        Path.GetFileName(deviceApp.Executable) == "Deskimo.exe", "Deskimo tray commands and install path");
     var expander = model.Entries.Single(e => e.App.Id == "immich-windows");
     ShortcutChecks.Run(qa.FullName);
     Require(expander.Portable && !expander.Setup && expander.App.EntryPoint == "VideoTunnel.exe", "Direct Immich installation");
@@ -21,6 +25,8 @@ try
     Require(ExpanderPackage.ForHub(candidate, "https://example.org/catalog.json") == candidate, "Custom catalog trust");
     Require(ExpanderPackage.ForHub(candidate with { Url = candidate.Url+"?" }, "embedded").Kind == "link", "Unexpected package URL");
     Require((expander with { Installed = candidate.Version }).CanUninstall, "Remove installed portable");
+    if (args is ["--inspect", _, var selected, ..])
+        Require(args.Length == 3 && products.Any(e => e.App.Id == selected), "Unknown inspection target");
     foreach (var e in products)
     {
         var a = e.App;
@@ -53,7 +59,7 @@ try
                 return Task.FromResult(true);
             });
         }
-        if (args is ["--inspect", var folder])
+        if (args is ["--inspect", var folder, ..] && (args.Length == 2 || args[2] == a.Id))
         {
             var installed = package.Registered();
             var msi = Path.Combine(folder, $"{package.Folder}-{a.Version}-x64.msi");

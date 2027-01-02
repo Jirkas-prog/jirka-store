@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>JirkaStore</AssemblyName>
     <RootNamespace>Jirka.Store.Desktop</RootNamespace>
-    <Version>2.8.7</Version>
+    <Version>2.8.8</Version>
     <Product>Jirka Hub</Product>
     <Company>Jirkas-prog</Company>
     <ApplicationIcon>../../assets/store.ico</ApplicationIcon>

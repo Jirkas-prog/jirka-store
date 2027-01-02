@@ -2,7 +2,7 @@
 
 [Choose your device](https://github.com/Jirkas-prog/Jirkas-prog/blob/main/store.md) · [Releases](https://github.com/Jirkas-prog/jirka-store/releases) · [Browse the catalog](catalog/desktop.json)
 
-**[Install Jirka Hub 2.8.7 for Windows x64](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaHub-Setup.exe)** · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaStore.exe) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/SHA256SUMS.txt)
+**[Install Jirka Hub 2.8.8 for Windows x64](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.8/JirkaHub-Setup.exe)** · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.8/JirkaStore.exe) · [SHA-256](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.8/SHA256SUMS.txt)
 
 Jirka Hub is the new name for Jirka Store on Windows. The app keeps the same data folder and executable name to preserve your favorites and preferences. Browse the Windows catalog in English or Czech and manage supported apps from their cards. The interface follows your system theme by default.
 
@@ -24,7 +24,9 @@ The [Lagoon artwork](assets/store-mark.png) is the source for Windows icons and 
 
 ## On desktop
 
-### Windows 2.8.7
+### Windows 2.8.8
+
+Choose **Install** on the [Deskimo](https://github.com/Jirkas-prog/deskimo) card or **⋯ → Uninstall** to remove it. Hub recognizes existing installations and verifies the official Windows package before installing. Wait for any USB transfer to finish first. Removing the app preserves pairing, designs and the firmware on your MIMO.
 
 Install and update [DiskRest](https://github.com/Jirkas-prog/diskrest) from its card. Finish any disk operations and choose Exit from the DiskRest tray menu first. Updating the app does not disconnect drives.
 
@@ -71,11 +73,11 @@ When you return from the installer, the Store checks the installed version. If y
 
 ## Download and run
 
-The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [Windows SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/SHA256SUMS.txt) or the [Linux and macOS checksums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt) before opening a file.
+The desktop packages include the .NET runtime, an offline catalog and previews. Close any older version before starting the new one. Check the [Windows SHA-256 sums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.8/SHA256SUMS.txt) or the [Linux and macOS checksums](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/SHA256SUMS.txt) before opening a file.
 
 | Device | Download | First launch |
 | --- | --- | --- |
-| Windows 10 or 11 x64 | [Setup 2.8.7](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaHub-Setup.exe) · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaStore.exe) · [ZIP](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.7/JirkaStore-Windows-2.8.7.zip) | Run **JirkaHub-Setup.exe** to install or upgrade. |
+| Windows 10 or 11 x64 | [Setup 2.8.8](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.8/JirkaHub-Setup.exe) · [Portable EXE](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.8/JirkaStore.exe) · [ZIP](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.8.8/JirkaStore-Windows-2.8.8.zip) | Run **JirkaHub-Setup.exe** to install or upgrade. |
 | Linux x64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-x64-2.3.0.tar.gz) | Extract the archive and run `./bin/JirkaStore` from its directory. |
 | Linux ARM64 | [tar.gz 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-Linux-arm64-2.3.0.tar.gz) | Use the same command on ARM64. |
 | Mac with Apple silicon | [ARM64 ZIP 2.3.0](https://github.com/Jirkas-prog/jirka-store/releases/download/v2.3.0/JirkaStore-macOS-arm64-2.3.0.zip) | Unzip and open `Jirka Store.app`. |

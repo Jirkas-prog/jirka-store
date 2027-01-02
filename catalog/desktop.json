@@ -1014,6 +1014,26 @@
       "sourceRepo": "laptop-power"
     },
     {
+      "id": "deskimo",
+      "name": "Deskimo",
+      "category": "pc",
+      "description": "Navrhni displej pro MIMO, nahraj firmware přes USB a zobraz čas a výkon počítače. Windows x64.",
+      "nameEn": "Deskimo",
+      "descriptionEn": "Design a MIMO display, flash firmware over USB and show PC time and performance. Windows x64.",
+      "version": "0.1.0",
+      "kind": "link",
+      "url": "https://github.com/Jirkas-prog/deskimo/releases/download/v0.1.0/Deskimo-0.1.0-x64.msi",
+      "sha256": "f57c3e2e75935cd115c7f54fdea1a395681b96638849ee03fe995cbc4e029c70",
+      "entryPoint": "",
+      "repository": "https://github.com/Jirkas-prog/deskimo",
+      "packageName": "",
+      "versionCode": 0,
+      "installUrl": "https://github.com/Jirkas-prog/deskimo/releases/tag/v0.1.0",
+      "iconUrl": "https://raw.githubusercontent.com/Jirkas-prog/deskimo/main/store/icon.png",
+      "screenshotUrl": "https://raw.githubusercontent.com/Jirkas-prog/deskimo/main/store/preview.jpg",
+      "sourceRepo": "deskimo"
+    },
+    {
       "id": "desktop-guardian",
       "name": "Strážce plochy",
       "category": "pc",

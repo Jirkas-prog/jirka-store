@@ -32,6 +32,7 @@ internal sealed record WindowsPackage(string Id, string Name, string Folder, str
     [
         new("desktop-guardian", "Desktop Guardian", "DesktopGuardian", "{D4E57C17-409F-47D0-BF2E-FDFAB596DB65}", "/tray", "/stop"),
         new("laptop-power", "Laptop Power", "LaptopPower", "{CB492732-E2C1-457A-9040-404B8B7DF5A0}", "--tray", "--stop"),
+        new("deskimo", "Deskimo", "Deskimo", "{7CFA84AD-08B9-440D-91AE-7B7B61962B95}", "--tray", "--stop"),
         new("diskrest", "DiskRest", "DiskRest", "{D3819577-FD05-4B44-8B66-9DE93CF49DF4}"),
         new("orca-bridge", "OrcaBridge", "OrcaBridge", "{F4C39CF2-AA9E-430D-9019-4BE2050FA40B}", Stop: "--stop", Setup: true),
         new("jirka-launcher", "Jirka Launcher", "StudioLink", "{FEA194BB-9CE6-4553-A3D6-BB94BCFB8F4A}"),
